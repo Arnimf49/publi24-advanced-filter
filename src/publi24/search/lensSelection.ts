@@ -344,7 +344,7 @@ async function waitForExactMatchRefresh(initialHref: string | null): Promise<voi
   }
 }
 
-async function expandToFullImage(): Promise<void> {
+async function expandToFullImage(onZoomAdjust?: () => void): Promise<void> {
   let controls = findCropControls();
 
   if (!controls) {
@@ -388,11 +388,18 @@ async function expandToFullImage(): Promise<void> {
   // sequence schedules a second crop search while the first one is still
   // running; Lens then keeps the result container stuck on its loading state
   // and the exact tab never renders its results.
+  let zoomAdjusted = false;
+
   for (let pass = 0; pass < MAX_FULL_IMAGE_PASSES && !isCropFull(); pass++) {
     const passControls = pass === 0 ? controls : findCropControls();
 
     if (!passControls) {
       break;
+    }
+
+    if (!zoomAdjusted) {
+      zoomAdjusted = true;
+      onZoomAdjust?.();
     }
 
     // Slider thumbs can stop a few percent short of the edge on the first

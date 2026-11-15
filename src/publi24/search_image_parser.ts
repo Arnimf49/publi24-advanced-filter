@@ -2,7 +2,7 @@ import {WWBrowserStorage} from "./core/browserStorage";
 import {google} from "../common/google";
 import {IS_MOBILE_VIEW} from "../common/globals";
 import {utils} from "../common/utils";
-import {addSearchLoader, addContinueButton, withRetry} from "./core/searchUI";
+import {searchUI} from "./core/searchUI";
 import {ImageResult, ImageSearchError} from "./core/linksFilter";
 import {lensSelection} from "./search/lensSelection";
 import {lensPage} from "./search/lensPage";
@@ -317,10 +317,17 @@ function waitForResultsChange(isMobile: boolean, previousSignature: string | nul
 }
 
 async function readImageLinks(isMobile: boolean, done: (results: ImageResult[]) => void): Promise<void> {
+  const finish = (results: ImageResult[]): void => {
+    searchUI.clearStatus();
+    done(results);
+  };
+
   try {
     if (isMobile) {
-      await lensSelection.expandToFullImage();
+      await lensSelection.expandToFullImage(() => searchUI.setStatus('ajustez zoom'));
     }
+
+    searchUI.setStatus('aștept stabilizarea paginii');
 
     const getExactButton = (): HTMLElement | null => (isMobile ? getMobileExactLink() : getDesktopExactLink());
     const isExactSelected = (): boolean => {
@@ -332,7 +339,7 @@ async function readImageLinks(isMobile: boolean, done: (results: ImageResult[]) 
 
     if (!hasExactButton) {
       console.error("Exact match button not found.");
-      done([]);
+      finish([]);
       return;
     }
 
@@ -349,6 +356,8 @@ async function readImageLinks(isMobile: boolean, done: (results: ImageResult[]) 
     // never completes, so only click when it is not already selected.
     const alreadySelected = isExactSelected();
     const previousSignature = alreadySelected ? null : getResultSignature(isMobile);
+
+    searchUI.setStatus('aștept potrivirile exacte');
 
     if (alreadySelected) {
       utils.debugLog('Exact matches are already selected; waiting for their results.');
@@ -372,15 +381,15 @@ async function readImageLinks(isMobile: boolean, done: (results: ImageResult[]) 
     const results = await waitForResultsChange(isMobile, previousSignature, EXACT_RESULTS_TIMEOUT_MS);
 
     if (hasSearchError() || hasNoResults()) {
-      done([]);
+      finish([]);
       return;
     }
 
     const filtered = filterPubli24AdPageResults(isMobile, results);
-    done(filtered);
+    finish(filtered);
   } catch (error) {
     console.error("Error reading image links:", error);
-    done([]);
+    finish([]);
   }
 }
 
@@ -423,7 +432,7 @@ async function parseResults(wwid: string): Promise<void> {
                   if (nextImageIndex >= 0 && nextImageIndex < imgs.length) {
                     console.log('Next: ', imgs[nextImageIndex]);
                     if (isManual) {
-                      addContinueButton(() => {
+                      searchUI.addContinueButton(() => {
                         window.location.href = imgs[nextImageIndex];
                       });
                     } else {
@@ -432,7 +441,7 @@ async function parseResults(wwid: string): Promise<void> {
                   } else {
                     console.warn("Calculated next image index is out of bounds. Closing window.");
                     if (isManual) {
-                      addContinueButton(() => {
+                      searchUI.addContinueButton(() => {
                         window.close();
                       });
                     } else {
@@ -442,7 +451,7 @@ async function parseResults(wwid: string): Promise<void> {
                 } else {
                   console.warn("Closing window.");
                   if (isManual) {
-                    addContinueButton(() => {
+                    searchUI.addContinueButton(() => {
                       window.close();
                     });
                   } else {
@@ -473,6 +482,8 @@ async function parseResults(wwid: string): Promise<void> {
   let isMobile = false;
   let isDesktop = false;
 
+  searchUI.setStatus('aștept stabilizarea paginii');
+
   await waitForCondition(() => {
     isMobile = !!getMobileExactLink();
     isDesktop = !!getDesktopExactLink();
@@ -497,17 +508,21 @@ WWBrowserStorage.get(STORAGE_KEY_IMG_SEARCH).then((data: { [key: string]: any })
     parseResults(searchData.wwid);
     const isManual = searchData.manual ?? false;
 
-    if (isManual && !IS_MOBILE_VIEW) {
-      withRetry(() => addSearchLoader(`căutare după poze ..`, isManual, 100, topOffset));
-    }
-    else if (IS_MOBILE_VIEW) {
+    searchUI.withRetry(() => searchUI.addOverlay());
+
+    if (IS_MOBILE_VIEW) {
       const count = searchData.count;
       const length = searchData.imgs?.length || 0;
 
       if (length > 0) {
         const percent =((length - count + 1) / length) * 100;
-        withRetry(() => addSearchLoader(`căutare după poze (${length - count + 1}/${length}) ..`, isManual, percent, topOffset));
+        searchUI.withRetry(() => searchUI.addSearchLoader(`căutare după poze (${length - count + 1}/${length}) ..`, isManual, percent, topOffset));
       }
+    } else {
+      // Desktop opens one tab per image, so there is no sequential progress to
+      // report; keep the bar full and show the loader in both manual and
+      // automatic mode.
+      searchUI.withRetry(() => searchUI.addSearchLoader(`căutare după poze ..`, isManual, 100, topOffset));
     }
   } else {
     console.log("No active image search found, or count is zero, or wwid missing.");

@@ -1,5 +1,5 @@
 import {WWBrowserStorage} from "./core/browserStorage";
-import {addSearchLoader, addContinueButton, withRetry} from "./core/searchUI";
+import {searchUI} from "./core/searchUI";
 import {google} from "../common/google";
 import {IS_MOBILE_VIEW} from "../common/globals";
 import {SearchResult} from "./core/linksFilter";
@@ -180,7 +180,7 @@ function extractResultLinks(wwid: string) {
       .then(() => {
         if (isSecondSearch) {
           if (isManual) {
-            addContinueButton(() => {
+            searchUI.addContinueButton(() => {
               finishSearch();
             });
           } else {
@@ -190,7 +190,7 @@ function extractResultLinks(wwid: string) {
           currentUrl.searchParams.set('q', 'site:nimfomane.com ' + q);
           console.log("Redirecting to:", currentUrl.toString());
           if (isManual) {
-            addContinueButton(() => {
+            searchUI.addContinueButton(() => {
               window.location.href = currentUrl.toString();
             });
           } else {
@@ -216,7 +216,8 @@ if (q) {
       let wwid = searchData.wwid;
       isManual = searchData.manual ?? false;
 
-      withRetry(() => addSearchLoader(`căutare după telefon (${isSecondSearch ? '2' : '1'}/2) ..`, isManual, isSecondSearch ? 100 : 50, topOffset));
+      searchUI.withRetry(() => searchUI.addOverlay());
+      searchUI.withRetry(() => searchUI.addSearchLoader(`căutare după telefon (${isSecondSearch ? '2' : '1'}/2) ..`, isManual, isSecondSearch ? 100 : 50, topOffset));
 
       const interval: number = window.setInterval(() => {
         if (extractResultLinks(wwid)) {
