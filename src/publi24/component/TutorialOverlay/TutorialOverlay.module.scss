@@ -105,6 +105,10 @@
     background: #5a6268;
   }
 
+  &:active {
+    background: #4f565c;
+  }
+
   :global(.onMobile) & {
     padding: 7px 22px;
     font-size: 14px;
@@ -124,6 +128,10 @@
 
   &:hover {
     background: #0d5a8e;
+  }
+
+  &:active {
+    background: #0b4c78;
   }
 
   :global(.onMobile) & {
@@ -207,6 +215,7 @@
 
   &:active {
     transform: translateY(0);
+    background: #e3e3e3;
   }
 
   &.bottomRight {

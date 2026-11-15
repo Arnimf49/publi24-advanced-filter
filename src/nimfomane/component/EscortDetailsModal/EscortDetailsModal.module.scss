@@ -205,9 +205,14 @@
   cursor: pointer;
   font-size: 13px;
   font-weight: 600;
+  transition: background-color 0.2s ease;
 
   &:hover {
     background: #3c5d96;
+  }
+
+  &:active {
+    background: #2a4069;
   }
 
   &:disabled {
@@ -469,6 +474,10 @@
 
     &:hover {
       background: #4a71b3;
+    }
+
+    &:active {
+      background: #375689;
     }
   }
 

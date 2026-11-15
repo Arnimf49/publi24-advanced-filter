@@ -139,12 +139,20 @@
     background: rgb(245 245 245);
   }
 
+  &:active {
+    background: rgb(232 232 232);
+  }
+
   :global(.dark) & {
     background: rgb(41 43 46);
     color: rgb(170 170 170);
 
     &:hover {
       background: rgb(50 52 55);
+    }
+
+    &:active {
+      background: rgb(58 61 65);
     }
   }
 }
@@ -165,12 +173,20 @@
     background: #2f6bbf;
   }
 
+  &:active {
+    background: #2a5fa8;
+  }
+
   :global(.dark) & {
     background: #8ab4f8;
     color: #111;
 
     &:hover {
       background: #7aa3e8;
+    }
+
+    &:active {
+      background: #6b93d6;
     }
   }
 }
@@ -271,6 +287,11 @@
   padding: 0;
   border-radius: 9999px;
   overflow: hidden;
+  transition: transform 0.1s ease;
+
+  &:active {
+    transform: scale(0.96);
+  }
 
   .logo {
     width: 42px;
@@ -344,6 +365,14 @@
     }
   }
 
+  &:active {
+    background: #a37f22;
+
+    &::before {
+      background: #a37f22;
+    }
+  }
+
   svg {
     display: block;
   }
@@ -365,6 +394,24 @@
     }
 
     &:hover {
+      background-color: rgb(97 82 35);
+
+      &::before {
+        background-color: rgb(97 82 35);
+      }
+
+      svg {
+        stroke: #f6e9bd;
+      }
+    }
+
+    &:active {
+      background-color: rgb(73 62 26);
+
+      &::before {
+        background-color: rgb(73 62 26);
+      }
+
       svg {
         stroke: #f6e9bd;
       }
@@ -411,6 +458,10 @@
     background: #a24343;
   }
 
+  &:active {
+    background: #933b3b;
+  }
+
   &.savesButtonOnlyActive {
     :global(.onMobile) & {
       padding-right: 12px;
@@ -448,6 +499,14 @@
       fill: #e57373;
     }
     &:hover {
+      background-color: rgb(99 55 74);
+      color: #f6a5a5;
+      .savesIcon {
+        fill: #f6a5a5 ;
+      }
+    }
+    &:active {
+      background-color: rgb(74 40 55);
       color: #f6a5a5;
       .savesIcon {
         fill: #f6a5a5 ;
@@ -667,6 +726,10 @@
     background: rgba(197, 155, 47, 0.14);
   }
 
+  &:active {
+    background: rgba(197, 155, 47, 0.22);
+  }
+
   :global(.onMobile) & {
     padding: 8px 12px;
     font-size: 14px;
@@ -684,6 +747,10 @@
 
     &:hover {
       background: rgba(255, 255, 255, 0.1);
+    }
+
+    &:active {
+      background: rgba(255, 255, 255, 0.16);
     }
   }
 }

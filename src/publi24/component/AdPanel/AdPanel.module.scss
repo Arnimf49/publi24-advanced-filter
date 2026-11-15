@@ -64,11 +64,25 @@
 .linkSafe {
   background-color: #d1e1d1;
 
+  &:hover {
+    background-color: #c3d6c3;
+  }
+
+  &:active {
+    background-color: #b6cbb6;
+  }
+
   :global(.dark) & {
     background: rgb(58 75 51);
     color: #89d789;
 
-    :hover & {
+    &:hover {
+      background: rgb(67 87 59);
+      color: #89d789;
+    }
+
+    &:active {
+      background: rgb(51 66 45);
       color: #89d789;
     }
   }
@@ -77,11 +91,25 @@
 .linkDead {
   background-color: #d6d8dd;
 
+  &:hover {
+    background-color: #c8cace;
+  }
+
+  &:active {
+    background-color: #babcc0;
+  }
+
   :global(.dark) & {
     background: #4d4d4d;
     color: #e3e3e3;
 
-    :hover & {
+    &:hover {
+      background: #5a5a5a;
+      color: #efefef;
+    }
+
+    &:active {
+      background: #434343;
       color: #efefef;
     }
   }
@@ -90,11 +118,25 @@
 .linkSuspicious {
   background-color: rgb(233 232 168);
 
+  &:hover {
+    background-color: rgb(222 221 150);
+  }
+
+  &:active {
+    background-color: rgb(210 209 133);
+  }
+
   :global(.dark) & {
     background: #54471e;
     color: #f5d04b;
 
-    :hover & {
+    &:hover {
+      background: rgb(97 82 35);
+      color: #f5d04b;
+    }
+
+    &:active {
+      background: rgb(78 66 28);
       color: #f5d04b;
     }
   }
@@ -103,11 +145,25 @@
 .linkUnsafe {
   background-color: #efe2e2;
 
+  &:hover {
+    background-color: #e4d3d3;
+  }
+
+  &:active {
+    background-color: #d8c4c4;
+  }
+
   :global(.dark) & {
     background: rgb(73 40 43);
     color: #e18a8a;
 
-    :hover & {
+    &:hover {
+      background: rgb(84 46 50);
+      color: #e18a8a;
+    }
+
+    &:active {
+      background: rgb(64 35 38);
       color: #e18a8a;
     }
   }
@@ -148,12 +204,22 @@
     color: rgb(149 87 167);
   }
 
+  &:active {
+    background: rgb(175 141 185 / 32%);
+    color: rgb(149 87 167);
+  }
+
   :global(.dark) & {
     background: rgb(175 141 185 / 25%);
     color: rgb(193 148 203);
 
     &:hover {
       background: rgb(175 141 185 / 35%);
+      color: rgb(193 148 203);
+    }
+
+    &:active {
+      background: rgb(175 141 185 / 42%);
       color: rgb(193 148 203);
     }
   }
@@ -167,12 +233,22 @@
       color: #a24343;
     }
 
+    &:active {
+      background: #e2c4c4;
+      color: #a24343;
+    }
+
     :global(.dark) & {
       background: rgb(73 40 43);
       color: #e18a8a;
 
       &:hover {
         background: rgb(83 50 53);
+        color: #e57373;
+      }
+
+      &:active {
+        background: rgb(91 55 58);
         color: #e57373;
       }
     }
@@ -189,7 +265,11 @@
   justify-content: center;
   border-radius: 3px;
   margin-right: 5px;
-  transition: background 0.2s ease 0s;
+  transition: background 0.2s ease 0s, transform 0.1s ease;
+
+  &:active {
+    transform: scale(0.94);
+  }
 
   :global(.onMobile.wwCompact) & {
     padding: 6px 9px;
@@ -199,7 +279,15 @@
     background: rgb(60 84 123);
 
     &:hover {
-      background: rgb(60 84 123);
+      background: rgb(70 97 140);
+
+      svg {
+        stroke: #c7d9f6;
+      }
+    }
+
+    &:active {
+      background: rgb(52 73 107);
 
       svg {
         stroke: #c7d9f6;
@@ -223,11 +311,23 @@
     background: #b48d28;
   }
 
+  &:active {
+    background: #a37f22;
+  }
+
   :global(.dark) & {
     background: #54471e;
 
     &:hover {
-      background: #54471e;
+      background: rgb(99 84 36);
+
+      svg {
+        stroke: #f6e9bd;
+      }
+    }
+
+    &:active {
+      background: rgb(78 66 28);
 
       svg {
         stroke: #f6e9bd;
@@ -246,6 +346,22 @@
   &:hover {
     background: #595858;
   }
+
+  &:active {
+    background: #4e4d4d;
+  }
+
+  :global(.dark) & {
+    background: rgb(70 70 70);
+
+    &:hover {
+      background: rgb(82 82 82);
+    }
+
+    &:active {
+      background: rgb(59 59 59);
+    }
+  }
 }
 
 .favButtonOn {
@@ -255,11 +371,24 @@
     background: #a24343;
   }
 
+  &:active {
+    background: #933b3b;
+  }
+
   :global(.dark) & {
     background: rgb(85 47 64);
 
     &:hover {
-      background: rgb(85 47 64);
+      background: rgb(99 55 74);
+
+      svg {
+        fill: #f6a5a5;
+        stroke: #f6a5a5;
+      }
+    }
+
+    &:active {
+      background: rgb(74 40 55);
 
       svg {
         fill: #f6a5a5;
@@ -281,11 +410,23 @@
     background: #d3cccc;
   }
 
+  &:active {
+    background: #c6bebe;
+  }
+
   :global(.dark) & {
     background: #575656;
 
     &:hover {
-      background: #575656;
+      background: #676565;
+
+      svg {
+        stroke: #eaeaea;
+      }
+    }
+
+    &:active {
+      background: #4c4b4b;
 
       svg {
         stroke: #eaeaea;
@@ -308,7 +449,7 @@
 
 .forumLink {
   background: #435b86;
-  transition: background 0.5s ease 0s;
+  transition: background 0.5s ease 0s, transform 0.1s ease;
   position: relative;
   display: inline-block;
   vertical-align: middle;
@@ -323,6 +464,11 @@
 
   &:hover {
     background: #3a5077;
+  }
+
+  &:active {
+    background: #33486b;
+    transform: scale(0.94);
   }
 
   svg {
@@ -340,6 +486,10 @@
       background: #d3cccc;
     }
 
+    &:active {
+      background: #c6bebe;
+    }
+
     :global(.dark) & {
       background: rgb(81 85 93);
       --ddc-ring-fill: rgb(199 129 143);
@@ -347,6 +497,10 @@
 
       &:hover {
         background: #807f7f;
+      }
+
+      &:active {
+        background: #6f6e6e;
       }
     }
   }
@@ -356,6 +510,10 @@
 
     &:hover {
       background: rgb(43, 71, 121);
+    }
+
+    &:active {
+      background: rgb(33, 54, 92);
     }
   }
 }

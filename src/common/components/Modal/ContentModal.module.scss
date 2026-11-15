@@ -116,9 +116,27 @@
   background: rgba(255, 255, 255, 0.6);
   cursor: pointer;
   display: inline-flex;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.75);
+  }
+
+  &:active {
+    background: rgba(255, 255, 255, 0.9);
+    transform: scale(0.94);
+  }
 
   :global(.dark) & {
     background: #2f2f2f;
+
+    &:hover {
+      background: #3b3b3b;
+    }
+
+    &:active {
+      background: #454545;
+    }
   }
 
   :global(.onMobile) & {
@@ -223,6 +241,14 @@
 
 :global(.dark .nimfomane) .closeButton {
   background: #24272e;
+
+  &:hover {
+    background: #2f333b;
+  }
+
+  &:active {
+    background: #383d46;
+  }
 }
 
 @media screen and (max-width: 640px) {

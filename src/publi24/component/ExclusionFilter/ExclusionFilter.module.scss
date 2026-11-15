@@ -30,6 +30,10 @@
   opacity: 0.75;
 }
 
+.button:active {
+  opacity: 0.6;
+}
+
 .icon {
   width: 20px;
   height: 20px;
@@ -100,6 +104,10 @@
     opacity: 0.65;
   }
 
+  &:active {
+    opacity: 0.5;
+  }
+
   :global(.dark) & {
     color: #e2e6eb;
   }
@@ -141,9 +149,17 @@
     background: #eef5fa;
   }
 
+  &:active {
+    background: #e0edf6;
+  }
+
   :global(.dark) & {
     &:hover {
       background: #323b47;
+    }
+
+    &:active {
+      background: #3a4551;
     }
   }
 }
@@ -198,15 +214,32 @@
   border-radius: 4px;
   cursor: pointer;
   padding: 8px 16px;
+  transition: background-color 0.2s ease;
 }
 
 .cancel {
   background: #e5e5e5;
   color: #20252b;
 
+  &:hover {
+    background: #d9d9d9;
+  }
+
+  &:active {
+    background: #cccccc;
+  }
+
   :global(.dark) & {
     background: #3a424d;
     color: #e2e6eb;
+
+    &:hover {
+      background: #454e5a;
+    }
+
+    &:active {
+      background: #333a43;
+    }
   }
 }
 
@@ -214,9 +247,25 @@
   background: #1177bb;
   color: white;
 
+  &:hover {
+    background: #0e6aa8;
+  }
+
+  &:active {
+    background: #0c5c92;
+  }
+
   :global(.dark) & {
     background: #8ab4f8;
     color: #28292a;
+
+    &:hover {
+      background: #9abffc;
+    }
+
+    &:active {
+      background: #82aef7;
+    }
   }
 }
 

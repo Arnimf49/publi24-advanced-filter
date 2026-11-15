@@ -42,10 +42,22 @@
     cursor: pointer;
   }
 
+  &:active {
+    background: rgba(197, 155, 47, 0.2);
+    border-color: #b48d28;
+  }
+
   :global(.dark) & {
     background: #28292a;
+
     &:hover {
-      background: #2a2a2d;
+      background: #303236;
+      border-color: rgba(197, 155, 47, 0.45);
+    }
+
+    &:active {
+      background: #37393e;
+      border-color: rgba(197, 155, 47, 0.6);
     }
   }
 }
@@ -226,12 +238,20 @@
     background: #1881c7;
   }
 
+  &:active {
+    background: #1470ae;
+  }
+
   :global(.dark) & {
     color: #111;
     background: #8ab4f8;
 
     &:hover {
       background: #9abffc;
+    }
+
+    &:active {
+      background: #82aef7;
     }
   }
 }

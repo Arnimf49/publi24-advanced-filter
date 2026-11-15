@@ -64,10 +64,15 @@
   background: rgb(216 222 235);
   border-radius: 3px;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: background 0.2s ease, transform 0.1s ease;
 
   &:hover {
     background: rgb(217, 226, 246);
+  }
+
+  &:active {
+    background: rgb(203, 211, 227);
+    transform: scale(0.94);
   }
 
   div {
@@ -94,7 +99,7 @@
   border-radius: 3px;
   color: rgb(31 48 80);
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: background 0.2s ease, transform 0.1s ease;
 
   svg {
     width: 24px;
@@ -109,6 +114,11 @@
   &:hover {
     background: rgb(217, 226, 246);
   }
+
+  &:active {
+    background: rgb(203, 211, 227);
+    transform: scale(0.94);
+  }
 }
 
 .favButton {
@@ -119,7 +129,11 @@
   border: none;
   border-radius: 3px;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: background 0.2s ease, transform 0.1s ease;
+
+  &:active {
+    transform: scale(0.94);
+  }
 
   svg {
     width: 24px;
@@ -141,6 +155,10 @@
       stroke: rgb(151, 81, 109);
     }
   }
+
+  &:active {
+    background: rgb(225, 208, 215);
+  }
 }
 
 .favButtonOn {
@@ -159,6 +177,10 @@
       fill: rgb(255, 255, 255);
     }
   }
+
+  &:active {
+    background: rgb(163, 88, 118);
+  }
 }
 
 .hideButton {
@@ -170,10 +192,15 @@
   background: rgb(216 222 235);
   border-radius: 3px;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: background 0.2s ease, transform 0.1s ease;
 
   &:hover {
     background: rgb(217, 226, 246);
+  }
+
+  &:active {
+    background: rgb(203, 211, 227);
+    transform: scale(0.94);
   }
 
   div {
@@ -201,7 +228,7 @@
   background: rgb(216 222 235);
   border-radius: 3px;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: background 0.2s ease, transform 0.1s ease;
   font-size: 13px;
   font-weight: 600;
   color: rgb(31 48 80);
@@ -209,6 +236,11 @@
 
   &:hover {
     background: rgb(217, 226, 246);
+  }
+
+  &:active {
+    background: rgb(203, 211, 227);
+    transform: scale(0.97);
   }
 
   :global(.onMobile) & {
@@ -241,6 +273,10 @@
     &:hover {
       background: rgb(56 69 89);
     }
+
+    &:active {
+      background: rgb(40 49 62);
+    }
   }
 
   .whatsapp svg path {
@@ -265,6 +301,10 @@
         stroke: #f3b8ca !important;
       }
     }
+
+    &:active {
+      background: #33242a;
+    }
   }
 
   .favButtonOn {
@@ -272,6 +312,10 @@
 
     &:hover {
       background: #7a475a;
+    }
+
+    &:active {
+      background: #5d3544;
     }
   }
 

@@ -21,6 +21,10 @@
     background: #2f6bbf;
   }
 
+  &:active:not(:disabled) {
+    background: #2a5fa8;
+  }
+
   &:disabled {
     cursor: default;
     background: #2f6bbf;
@@ -39,6 +43,10 @@
 
     &:hover:not(:disabled) {
       background: #7aa3e8;
+    }
+
+    &:active:not(:disabled) {
+      background: #6b93d6;
     }
 
     :global([data-wwid="inline-loader"]) {

@@ -6,6 +6,28 @@
   border-radius: 3px;
   cursor: pointer;
   line-height: normal;
+  transition: background-color 0.2s ease;
+
+  &:hover {
+    background: #b48d28;
+  }
+
+  &:active {
+    background: #a37f22;
+  }
+
+  :global(.dark) & {
+    background: #54471e;
+    color: #f5d04b;
+
+    &:hover {
+      background: rgb(99 84 36);
+    }
+
+    &:active {
+      background: rgb(78 66 28);
+    }
+  }
 
   b {
     font-weight: bold;
@@ -168,6 +190,10 @@ input[type="text"].phoneInput {
     background: #2f6bbf;
   }
 
+  &:active:not(:disabled) {
+    background: #2a5fa8;
+  }
+
   &:disabled {
     cursor: default;
     background: #2f6bbf;
@@ -181,6 +207,10 @@ input[type="text"].phoneInput {
 
     &:hover:not(:disabled) {
       background: #7aa3e8;
+    }
+
+    &:active:not(:disabled) {
+      background: #6b93d6;
     }
 
     &:disabled {

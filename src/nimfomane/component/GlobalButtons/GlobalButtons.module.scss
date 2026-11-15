@@ -104,6 +104,10 @@
   &:hover {
     background: rgb(245 245 245);
   }
+
+  &:active {
+    background: rgb(232 232 232);
+  }
 }
 
 .globalButtonsContainer.globalButtonsCollapsed .globalButtonsToggle {
@@ -112,6 +116,10 @@
 
   &:hover {
     background: rgb(47 73 121);
+  }
+
+  &:active {
+    background: rgb(41 64 106);
   }
 }
 
@@ -249,6 +257,11 @@
   padding: 0;
   border-radius: 9999px;
   overflow: hidden;
+  transition: transform 0.1s ease;
+
+  &:active {
+    transform: scale(0.96);
+  }
 
   .logo {
     width: 42px;
@@ -308,6 +321,10 @@
     background: rgb(217, 226, 246);
   }
 
+  &:active {
+    background: rgb(203, 211, 227);
+  }
+
   svg {
     display: block;
     stroke: rgb(31 48 80);
@@ -341,6 +358,15 @@
 
   &:hover {
     background: rgb(238, 225, 228);
+    color: rgb(151, 81, 109);
+
+    .savesIcon {
+      fill: rgb(151, 81, 109);
+    }
+  }
+
+  &:active {
+    background: rgb(225, 208, 215);
     color: rgb(151, 81, 109);
 
     .savesIcon {
@@ -483,6 +509,10 @@
     background: rgba(47, 73, 121, 0.12);
   }
 
+  &:active {
+    background: rgba(47, 73, 121, 0.2);
+  }
+
   :global(.onMobile) &, .mobileGlobalButtons & {
     padding: 8px 12px;
     font-size: 14px;
@@ -540,6 +570,10 @@
     &:hover {
       background: #2f333b;
     }
+
+    &:active {
+      background: #383d46;
+    }
   }
 
   .mobileGlobalButtons .globalButtonsToggle,
@@ -558,6 +592,10 @@
 
     &:hover {
       background: #4a71b3;
+    }
+
+    &:active {
+      background: #375689;
     }
   }
 
@@ -581,6 +619,10 @@
       background: #424856;
     }
 
+    &:active {
+      background: #30343d;
+    }
+
     svg {
       stroke: #c4c9d2;
     }
@@ -592,6 +634,15 @@
 
     &:hover {
       background: #6a3d4e;
+      color: #f3b8ca;
+
+      .savesIcon {
+        fill: #f3b8ca;
+      }
+    }
+
+    &:active {
+      background: #4e2c39;
       color: #f3b8ca;
 
       .savesIcon {
@@ -637,6 +688,10 @@
 
     &:hover {
       background: #424856;
+    }
+
+    &:active {
+      background: #30343d;
     }
   }
 }

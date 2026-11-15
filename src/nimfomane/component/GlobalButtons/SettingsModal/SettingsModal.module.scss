@@ -13,6 +13,11 @@
     border-color: rgb(47, 73, 121);
     cursor: pointer !important;
   }
+
+  &:active {
+    background: rgba(47, 73, 121, 0.18);
+    border-color: rgb(38, 60, 99);
+  }
 }
 
 .controlSwitch {
@@ -90,9 +95,14 @@
   color: white;
   background: rgb(47, 73, 121);
   cursor: pointer;
+  transition: background-color 0.2s ease;
 
   &:hover {
     background: rgb(57, 88, 145);
+  }
+
+  &:active {
+    background: rgb(41, 64, 106);
   }
 }
 
@@ -133,6 +143,11 @@
       background: rgba(143, 179, 239, 0.08);
       border-color: rgba(143, 179, 239, 0.35);
     }
+
+    &:active {
+      background: rgba(143, 179, 239, 0.16);
+      border-color: rgba(143, 179, 239, 0.5);
+    }
   }
 
   .switchContainer {
@@ -162,6 +177,10 @@
 
     &:hover {
       background: rgb(63 84 118);
+    }
+
+    &:active {
+      background: rgb(47 63 89);
     }
   }
 

@@ -132,6 +132,10 @@
     filter: brightness(0.85);
   }
 
+  &:active:not(:disabled) {
+    filter: brightness(0.72);
+  }
+
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;

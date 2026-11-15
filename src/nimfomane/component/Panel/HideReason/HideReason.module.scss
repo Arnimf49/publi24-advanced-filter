@@ -60,6 +60,10 @@
     &:hover {
       background: rgb(93 93 93);
     }
+
+    &:active {
+      background: rgb(80 80 80);
+    }
   }
 
   .reasonButtons {
@@ -91,12 +95,20 @@
       background: #faf6f2;
     }
 
+    &:active {
+      background: #f0e9e2;
+    }
+
     &.showButton {
       background: #c7dceb;
       color: #2d4545;
 
       &:hover {
         background: #bddff8;
+      }
+
+      &:active {
+        background: #b0d2ee;
       }
     }
 
@@ -107,11 +119,23 @@
       &:hover {
         background: #8e8e8e;
       }
+
+      &:active {
+        background: #7f7f7f;
+      }
     }
 
     &.reasonSelected {
       background: rgb(31 48 80);
       color: white;
+
+      &:hover {
+        background: rgb(47 73 121);
+      }
+
+      &:active {
+        background: rgb(26, 40, 66);
+      }
     }
   }
 
@@ -209,6 +233,10 @@
       &:hover {
         background: #6a7180;
       }
+
+      &:active {
+        background: #4a505b;
+      }
     }
 
     .reasonButton {
@@ -220,12 +248,20 @@
         background: #363b45;
       }
 
+      &:active {
+        background: #262a31;
+      }
+
       &.showButton {
         background: #31506a;
         color: #d6e9fa;
 
         &:hover {
           background: #3b5f7e;
+        }
+
+        &:active {
+          background: #2b4760;
         }
       }
 
@@ -236,11 +272,23 @@
         &:hover {
           background: #555c68;
         }
+
+        &:active {
+          background: #40454d;
+        }
       }
 
       &.reasonSelected {
         background: #3f639e;
         color: #fff;
+
+        &:hover {
+          background: #4a71b3;
+        }
+
+        &:active {
+          background: #375689;
+        }
       }
     }
   }

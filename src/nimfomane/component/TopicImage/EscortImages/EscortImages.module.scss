@@ -291,6 +291,16 @@
   background: rgba(20,20,20,0.7);
   backdrop-filter: blur(6px);
   cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+
+  &:hover {
+    background: rgba(20,20,20,0.85);
+  }
+
+  &:active {
+    background: rgba(20,20,20,0.95);
+    transform: scale(0.94);
+  }
 
   :global(.isFirefox) & {
     backdrop-filter: none;

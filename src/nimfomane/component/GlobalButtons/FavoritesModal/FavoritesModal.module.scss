@@ -12,8 +12,20 @@
     background: rgba(255, 255, 255, 0.3);
   }
 
+  &:active {
+    background: rgba(255, 255, 255, 0.36);
+  }
+
   &[data-wwconfirm="true"] {
     background: rgba(255, 255, 255, 0.4);
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.45);
+    }
+
+    &:active {
+      background: rgba(255, 255, 255, 0.5);
+    }
   }
 
   :global(.onMobile) & {
@@ -75,12 +87,28 @@
   &:not(.active) {
     color: black;
     background: rgb(199, 199, 199);
+
+    &:hover {
+      background: rgb(187, 187, 187);
+    }
+
+    &:active {
+      background: rgb(176, 176, 176);
+    }
   }
 
   &.active {
     color: #fff;
     background: rgba(137, 71, 97, 0.9);
     font-weight: bold;
+
+    &:hover {
+      background: rgba(137, 71, 97, 1);
+    }
+
+    &:active {
+      background: rgb(119, 60, 83);
+    }
   }
 }
 
@@ -168,12 +196,20 @@
       background: #424856;
     }
 
+    &:active {
+      background: #30343d;
+    }
+
     &[data-wwconfirm="true"] {
       background: #6a3d4e;
       color: #fff;
 
       &:hover {
         background: #7b4759;
+      }
+
+      &:active {
+        background: #5f3545;
       }
     }
   }
@@ -186,11 +222,27 @@
     &:not(.active) {
       color: #d4d9e2;
       background: #2c3038;
+
+      &:hover {
+        background: #343943;
+      }
+
+      &:active {
+        background: #272b32;
+      }
     }
 
     &.active {
       color: #fff;
       background: #6a3d4e;
+
+      &:hover {
+        background: #7b4759;
+      }
+
+      &:active {
+        background: #5f3545;
+      }
     }
   }
 

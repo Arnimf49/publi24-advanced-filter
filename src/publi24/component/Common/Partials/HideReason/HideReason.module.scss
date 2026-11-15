@@ -69,12 +69,20 @@
       background: rgb(93 93 93);
     }
 
+    &:active {
+      background: rgb(80 80 80);
+    }
+
     :global(.dark) & {
       background: #bfbfbf;
       color: #3d4145;
 
       &:hover {
         background: #afafaf;
+      }
+
+      &:active {
+        background: #a0a0a0;
       }
     }
   }
@@ -98,10 +106,19 @@
       background: #faf6f2;
     }
 
+    &:active {
+      background: #f0e9e2;
+    }
+
     :global(.dark) & {
       background: #bfbfbf;
+
       &:hover {
         background: #d3d3d3;
+      }
+
+      &:active {
+        background: #a8a8a8;
       }
     }
 
@@ -113,12 +130,20 @@
         background: #bddff8;
       }
 
+      &:active {
+        background: #b0d2ee;
+      }
+
       :global(.dark) & {
         background: rgb(135 172 199);
         color: #2b3838;
 
         &:hover {
           background: rgb(154, 192, 220);
+        }
+
+        &:active {
+          background: rgb(120, 156, 183);
         }
       }
     }
@@ -132,6 +157,10 @@
       &:hover {
         background: rgb(235, 225, 235);
       }
+
+      &:active {
+        background: rgb(223, 212, 223);
+      }
       
       :global(.dark) & {
         background: rgb(181, 158, 181);
@@ -139,6 +168,23 @@
         
         &:hover {
           background: rgb(195, 172, 195);
+        }
+
+        &:active {
+          background: rgb(170, 147, 170);
+        }
+        
+        &.reasonSelected {
+          background-color: #f5d04b;
+          color: #222;
+          
+          .temporarSubtext {
+            color: #222;
+          }
+
+          &:active {
+            background-color: #e0bd3f;
+          }
         }
       }
       
@@ -149,14 +195,9 @@
         .temporarSubtext {
           color: white;
         }
-        
-        :global(.dark) & {
-          background-color: #f5d04b;
-          color: #222;
-          
-          .temporarSubtext {
-            color: #222;
-          }
+
+        &:active {
+          background: rgb(163, 127, 34);
         }
       }
     }
@@ -168,12 +209,20 @@
       &:hover {
         background: #8e8e8e;
       }
+
+      &:active {
+        background: #7f7f7f;
+      }
       
       :global(.dark) & {
         background: #616161;
         
         &:hover {
           background: #515151;
+        }
+
+        &:active {
+          background: #474747;
         }
       }
     }
@@ -186,6 +235,10 @@
       &:hover {
         background: #bbdefb;
       }
+
+      &:active {
+        background: #a9d3f7;
+      }
       
       :global(.dark) & {
         background: #1e3a5f;
@@ -195,6 +248,10 @@
         &:hover {
           background: #2c5282;
         }
+
+        &:active {
+          background: #254670;
+        }
       }
     }
 
@@ -202,9 +259,17 @@
       background: rgb(197, 155, 47);
       color: white;
 
+      &:active {
+        background: rgb(163, 127, 34);
+      }
+
       :global(.dark) & {
         background-color: #f5d04b;
         color: #222;
+
+        &:active {
+          background-color: #e0bd3f;
+        }
       }
     }
   }

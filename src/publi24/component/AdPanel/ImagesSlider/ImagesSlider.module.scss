@@ -29,6 +29,16 @@
   align-items: center;
   justify-content: center;
   line-height: 0;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+
+  &:hover {
+    background-color: #3b3b3b;
+  }
+
+  &:active {
+    background-color: #333;
+    transform: scale(0.94);
+  }
 
   svg {
     stroke: #FFF;
@@ -39,17 +49,54 @@
   composes: actionButton;
   background-color: #696969 !important;
 
+  &:hover {
+    background-color: #5c5c5c !important;
+  }
+
+  &:active {
+    background-color: #515151 !important;
+  }
+
+  :global(.dark) & {
+    background-color: rgb(70 70 70) !important;
+
+    &:hover {
+      background-color: rgb(82 82 82) !important;
+    }
+
+    &:active {
+      background-color: rgb(59 59 59) !important;
+    }
+  }
+
   &.isVisible {
     background-color: #c59b2f !important;
 
+    &:hover {
+      background-color: #b48d28 !important;
+    }
+
+    &:active {
+      background-color: #a37f22 !important;
+    }
+
     :global(.dark) & {
       background-color: #54471e !important;
+
       &:hover {
-        background-color: #54471e !important;;
+        background-color: rgb(99 84 36) !important;
         svg {
           stroke: #f6e9bd;
         }
       }
+
+      &:active {
+        background-color: rgb(78 66 28) !important;
+        svg {
+          stroke: #f6e9bd;
+        }
+      }
+
       svg {
         stroke: #f5d04b;
       }
@@ -62,12 +109,23 @@
 
   :global(.dark) & {
     background: rgb(60 84 123);
+
     &:hover {
-      background: rgb(60 84 123);
+      background: rgb(70 97 140);
+
       svg {
         stroke: #b9d1f8;
       }
     }
+
+    &:active {
+      background: rgb(52 73 107);
+
+      svg {
+        stroke: #b9d1f8;
+      }
+    }
+
     svg {
       stroke: #9fc2fa;
     }
@@ -79,6 +137,14 @@
   background: rgba(255, 255, 255, 0.6);
   border-radius: 1000px;
   padding: 11px;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.75);
+  }
+
+  &:active {
+    background: rgba(255, 255, 255, 0.9);
+  }
 
   svg {
     stroke: black;
