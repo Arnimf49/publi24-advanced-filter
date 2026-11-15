@@ -14,6 +14,7 @@ const GOOGLE_ORIGIN = 'https://www.google.com/*';
 const LENS_ORIGIN = 'https://lens.google.com/*';
 const INSPECTOR_ESCORTE_ORIGIN = 'https://api.inspector-escorte.com/*';
 const GOTO_RESOLVE_TIMEOUT_MS = 15_000;
+const IMAGE_SEARCH_STATUS_KEY = 'ww:img_search_started_for';
 // Every iOS browser is WebKit and this extension only runs in Orion on iOS.
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
   || /iPhone|iPad|iPod/.test(navigator.platform)
@@ -52,6 +53,83 @@ async function resolveUrl(url: string): Promise<string | null> {
   } finally {
     clearTimeout(timeoutId);
   }
+}
+
+interface ImageSearchStepResponse {
+  ok: boolean;
+  error?: string;
+  newCount?: number;
+  imgs?: string[];
+  manual?: boolean;
+  resultCount?: number;
+}
+
+function isImageSearchError(item: unknown): boolean {
+  return typeof item === 'object'
+    && item !== null
+    && !Array.isArray(item)
+    && (item as {type?: string}).type === 'err';
+}
+
+function deduplicateImageResults<T>(results: T[]): T[] {
+  const seen = new Set<string>();
+
+  return results.filter(item => {
+    if (isImageSearchError(item)) {
+      return true;
+    }
+
+    const key = JSON.stringify(item);
+    if (seen.has(key)) {
+      return false;
+    }
+
+    seen.add(key);
+    return true;
+  });
+}
+
+// Lens tabs finish in parallel and each has to merge its results and decrement
+// the shared counter. Doing that with read-modify-write calls from every tab
+// loses updates (two tabs read the same count and write the same value), which
+// leaves the counter above zero and prevents the Publi24 link analysis from
+// ever starting. The service worker is single-threaded, so queue the whole
+// read-merge-write here to make it atomic.
+let imageSearchStepQueue: Promise<unknown> = Promise.resolve();
+
+function stepImageSearch(wwid: string, results: unknown[]): Promise<ImageSearchStepResponse> {
+  const performStep = async (): Promise<ImageSearchStepResponse> => {
+    const resultsKey = `ww:image_results:${wwid}`;
+    const stored = await browserApi.storage.local.get([IMAGE_SEARCH_STATUS_KEY, resultsKey]);
+    const status = stored[IMAGE_SEARCH_STATUS_KEY] as { wwid?: string, count?: number, imgs?: string[], manual?: boolean } | undefined;
+
+    if (!status || !status.wwid || typeof status.count !== 'number') {
+      return { ok: false, error: 'missing-status' };
+    }
+
+    const currentResults = Array.isArray(stored[resultsKey]) ? stored[resultsKey] as unknown[] : [];
+    const mergedResults = deduplicateImageResults([...currentResults, ...results]);
+    const newCount = status.count - 1;
+    const imgs = status.imgs ?? [];
+    const manual = status.manual ?? false;
+
+    await browserApi.storage.local.set({ [resultsKey]: mergedResults });
+    await browserApi.storage.local.set({
+      [IMAGE_SEARCH_STATUS_KEY]: {
+        wwid: status.wwid,
+        imgs,
+        count: newCount,
+        manual,
+      },
+    });
+
+    return { ok: true, newCount, imgs, manual, resultCount: mergedResults.length };
+  };
+
+  const queuedStep = imageSearchStepQueue.then(performStep, performStep);
+  imageSearchStepQueue = queuedStep.then(() => undefined, () => undefined);
+
+  return queuedStep;
 }
 
 browserApi.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -117,6 +195,17 @@ browserApi.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     }
 
     resolveUrl(url).then(resolvedUrl => sendResponse({ url: resolvedUrl }));
+
+    return true;
+  }
+
+  if (message.type === 'IMAGE_SEARCH_STEP') {
+    stepImageSearch(message.wwid as string, message.results as unknown[])
+      .then((response) => sendResponse(response))
+      .catch((error) => {
+        console.error('IMAGE_SEARCH_STEP error:', error);
+        sendResponse({ ok: false, error: 'internal-error' });
+      });
 
     return true;
   }

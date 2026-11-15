@@ -1,6 +1,7 @@
 import {WWBrowserStorage} from "./core/browserStorage";
 import {google} from "../common/google";
 import {IS_MOBILE_VIEW} from "../common/globals";
+import {bgApi} from "../common/background/bgApi";
 import {utils} from "../common/utils";
 import {searchUI} from "./core/searchUI";
 import {ImageResult, ImageSearchError} from "./core/linksFilter";
@@ -11,13 +12,7 @@ interface ImageSearchData {
   wwid: string;
   imgs: string[];
   count: number;
-  locked?: boolean;
   manual?: boolean;
-}
-
-interface LockCheckData {
-  locked?: boolean;
-  [key: string]: any;
 }
 
 const STORAGE_KEY_IMG_SEARCH = `ww:img_search_started_for`;
@@ -27,70 +22,6 @@ const EXACT_AVAILABLE_TIMEOUT_MS = 5000;
 const EXACT_SELECT_TIMEOUT_MS = 5000;
 const PROGRESS_TIMEOUT_MS = 5000;
 const EXACT_RESULTS_TIMEOUT_MS = 8000;
-
-function getStorageLock(): Promise<void> {
-  return new Promise<void>(resolve => {
-    const intervalId: number = window.setInterval(() => {
-      WWBrowserStorage.get(STORAGE_KEY_IMG_SEARCH).then((data: { [key: string]: any }) => {
-        const lockData = data[STORAGE_KEY_IMG_SEARCH] as LockCheckData | undefined;
-        if (lockData?.locked) {
-          return;
-        }
-
-        WWBrowserStorage.set(STORAGE_KEY_IMG_SEARCH, {
-          ...(data[STORAGE_KEY_IMG_SEARCH] || {}),
-          locked: true,
-        }).then(() => {
-          clearInterval(intervalId);
-          resolve();
-        }).catch(error => {
-          console.error("Failed to set storage lock:", error);
-          clearInterval(intervalId);
-        });
-
-      }).catch(error => {
-        console.error("Failed to get storage for lock check:", error);
-        clearInterval(intervalId);
-      });
-    }, 50);
-  });
-}
-
-function releaseStorageLock(): Promise<void> {
-  return WWBrowserStorage.get(STORAGE_KEY_IMG_SEARCH).then((data: { [key: string]: any }) => {
-    return WWBrowserStorage.set(STORAGE_KEY_IMG_SEARCH, {
-      ...(data[STORAGE_KEY_IMG_SEARCH] || {}),
-      locked: false,
-    });
-  }).catch(error => {
-    console.error("Failed to release storage lock:", error);
-    return Promise.reject(error);
-  });
-}
-
-function deduplicateResults<T>(results: T[]): T[] {
-  const seen = new Set<string>();
-  return results.filter(item => {
-    if (isImageSearchError(item)) {
-      return true;
-    }
-
-    const key = JSON.stringify(item);
-    if (seen.has(key)) {
-      return false;
-    }
-
-    seen.add(key);
-    return true;
-  });
-}
-
-function isImageSearchError(item: unknown): item is ImageSearchError {
-  return typeof item === 'object'
-    && item !== null
-    && !Array.isArray(item)
-    && (item as ImageSearchError).type === 'err';
-}
 
 function getDesktopExactLink(): HTMLElement | null {
   return document.body.querySelector<HTMLElement>('[aria-describedby="reverse-image-search-button-tooltip"]')
@@ -395,86 +326,57 @@ async function readImageLinks(isMobile: boolean, done: (results: ImageResult[]) 
 
 async function parseResults(wwid: string): Promise<void> {
   const callback = (results: ImageResult[]): void => {
-    getStorageLock().then(() => {
-      const imageResultsKey = `ww:image_results:${wwid}`;
+    const resultEntries: Array<ImageResult | ImageSearchError> = hasSearchError() ? [{type: 'err'}] : results;
 
-      WWBrowserStorage.get([imageResultsKey, STORAGE_KEY_IMG_SEARCH]).then((data: { [key: string]: any }) => {
-        let currentImageResults: Array<ImageResult | ImageSearchError> =
-          (data[imageResultsKey] as Array<ImageResult | ImageSearchError> | undefined) || [];
-        let resultEntries: Array<ImageResult | ImageSearchError> = results;
-        if (hasSearchError()) {
-          resultEntries = [{type: 'err'}];
+    bgApi.stepImageSearch(wwid, resultEntries)
+      .then((response) => {
+        if (!response?.ok) {
+          console.error('Failed to store image search results:', response?.error);
+          return;
         }
-        let combinedData = deduplicateResults([...currentImageResults, ...resultEntries]);
 
-        WWBrowserStorage.set(imageResultsKey, combinedData).then(() => {
-          releaseStorageLock();
-          setTimeout(async () => {
-            const searchStatusKey = `ww:img_search_started_for`;
-            await WWBrowserStorage.get(searchStatusKey).then(searchStatusData => {
-              const searchStatus = searchStatusData[searchStatusKey];
+        console.log('Done. Found: ' + results.length);
+        console.log('Found: ' + results.join('\n'));
 
-              const newCount = searchStatus.count - 1;
-              const imgs = searchStatus.imgs;
-              const isManual = searchStatus.manual ?? false;
+        const newCount = response.newCount ?? 0;
+        const imgs = response.imgs ?? [];
+        const isManual = response.manual ?? false;
 
-              WWBrowserStorage.set(searchStatusKey, {
-                wwid: searchStatus.wwid,
-                imgs,
-                count: newCount,
-                manual: isManual,
-              }).then(() => {
-                console.log('Done. Found: ' + results.length);
-                console.log('Found: ' + results.join('\n'));
-
-                if (IS_MOBILE_VIEW && newCount !== 0) {
-                  const nextImageIndex = imgs.length - newCount;
-                  if (nextImageIndex >= 0 && nextImageIndex < imgs.length) {
-                    console.log('Next: ', imgs[nextImageIndex]);
-                    if (isManual) {
-                      searchUI.addContinueButton(() => {
-                        window.location.href = imgs[nextImageIndex];
-                      });
-                    } else {
-                      window.location.href = imgs[nextImageIndex];
-                    }
-                  } else {
-                    console.warn("Calculated next image index is out of bounds. Closing window.");
-                    if (isManual) {
-                      searchUI.addContinueButton(() => {
-                        window.close();
-                      });
-                    } else {
-                      window.close();
-                    }
-                  }
-                } else {
-                  console.warn("Closing window.");
-                  if (isManual) {
-                    searchUI.addContinueButton(() => {
-                      window.close();
-                    });
-                  } else {
-                    window.close();
-                  }
-                }
-              }).catch(error => {
-                console.error("Error setting search status:", error);
+        if (IS_MOBILE_VIEW && newCount !== 0) {
+          const nextImageIndex = imgs.length - newCount;
+          if (nextImageIndex >= 0 && nextImageIndex < imgs.length) {
+            console.log('Next: ', imgs[nextImageIndex]);
+            if (isManual) {
+              searchUI.addContinueButton(() => {
+                window.location.href = imgs[nextImageIndex];
               });
-
-            }).catch(error => {
-              console.error("Error getting search status:", error);
+            } else {
+              window.location.href = imgs[nextImageIndex];
+            }
+          } else {
+            console.warn("Calculated next image index is out of bounds. Closing window.");
+            if (isManual) {
+              searchUI.addContinueButton(() => {
+                window.close();
+              });
+            } else {
+              window.close();
+            }
+          }
+        } else {
+          console.warn("Closing window.");
+          if (isManual) {
+            searchUI.addContinueButton(() => {
+              window.close();
             });
-          }, Math.round(Math.random() * 100)); // Randomized delay avoid race conditions.
-        }).catch(error => {
-          console.error("Error setting image results:", error);
-          releaseStorageLock();
-        });
-      }).catch(error => {
-        console.error("Error getting image results:", error);
-        releaseStorageLock();
+          } else {
+            window.close();
+          }
+        }
+      })
+      .catch((error) => {
+        console.error('Error storing image search results:', error);
       });
-    });
   };
 
   console.log('Running');
