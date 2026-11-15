@@ -131,6 +131,7 @@ const GlobalButtons: React.FC<GlobalButtonsProps> =
       >
         <HistoryIcon fill="currentColor"/>
         <span>Istoric verziuni</span>
+        {hasNewVersion && <span className={styles.newVersionBullet}/>}
       </button>
       <button
         type="button"
@@ -195,6 +196,7 @@ const GlobalButtons: React.FC<GlobalButtonsProps> =
           aria-label="Menu"
         >
           <MenuIcon/>
+          {hasNewVersion && <span className={styles.newVersionBullet}/>}
         </button>
 
         {isMenuOpen && !isMobile && menuDropdown}
