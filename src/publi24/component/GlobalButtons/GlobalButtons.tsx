@@ -9,6 +9,7 @@ import {P24faLogoDark} from "../../../common/components/Logo/P24faLogoDark";
 import {P24faLogoLight} from "../../../common/components/Logo/P24faLogoLight";
 import {HistoryIcon} from "../../../common/components/Icons/HistoryIcon";
 import {FeedbackIcon} from "../../../common/components/Icons/FeedbackIcon";
+import {DonationIcon} from "../../../common/components/Icons/DonationIcon";
 import {WWStorage} from "../../core/storage";
 
 type GlobalButtonsProps = {
@@ -22,6 +23,7 @@ type GlobalButtonsProps = {
   onFavsClick: MouseEventHandler;
   onVersionHistoryClick: MouseEventHandler;
   onFeedbackClick: MouseEventHandler;
+  onDonationClick: MouseEventHandler;
   onTutorialClick: MouseEventHandler;
   onMenuClick: MouseEventHandler;
   isMenuOpen: boolean;
@@ -43,6 +45,7 @@ const GlobalButtons: React.FC<GlobalButtonsProps> =
   onFavsClick,
   onVersionHistoryClick,
   onFeedbackClick,
+  onDonationClick,
   onTutorialClick,
   onMenuClick,
   isMenuOpen,
@@ -168,6 +171,18 @@ const GlobalButtons: React.FC<GlobalButtonsProps> =
       >
         <SettingsIcon fill="currentColor"/>
         <span>Setări</span>
+      </button>
+      <button
+        type="button"
+        className={styles.menuItem}
+        data-wwid="donation-button"
+        onClick={(e) => {
+          onDonationClick(e);
+          onMenuClose();
+        }}
+      >
+        <DonationIcon fill="currentColor"/>
+        <span>Donații</span>
       </button>
     </div>
   );

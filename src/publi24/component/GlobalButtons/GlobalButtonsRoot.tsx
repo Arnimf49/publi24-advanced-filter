@@ -6,6 +6,7 @@ import PhoneSearchModalRoot from "./PhoneSearchModal/PhoneSearchModalRoot";
 import SettingsModalRoot from "./SettingsModal/SettingsModalRoot";
 import VersionHistoryModal from "../../../common/components/VersionHistoryModal/VersionHistoryModal";
 import FeedbackModal from "../../../common/components/FeedbackModal/FeedbackModal";
+import DonationModal from "../../../common/donations/DonationModal";
 import {modalState} from "../../../common/modalState";
 import {versionHistory} from "../../data/versionHistory";
 import {versionUtils} from "../../../common/versionUtils";
@@ -27,6 +28,7 @@ const GlobalButtonsRoot: React.FC<GlobalButtonsRootProps> = ({
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const [isVersionHistoryOpen, setVersionHistoryOpen] = useState(false);
   const [isFeedbackOpen, setFeedbackOpen] = useState(false);
+  const [isDonationOpen, setDonationOpen] = useState(false);
   const [isMenuOpen, setMenuOpen] = useState(false);
   const [favsCount, setFavsCount] = useState<number | null>(null);
   const [favsWithNoAdsCount, setFavsWithNoAdsCount] = useState<number | null>(null);
@@ -68,6 +70,7 @@ const GlobalButtonsRoot: React.FC<GlobalButtonsRootProps> = ({
   const onSearchClick: MouseEventHandler = useCallback(() => setPhoneSearchOpen(true), []);
   const onSettingsClick: MouseEventHandler = useCallback(() => setSettingsOpen(true), []);
   const onFeedbackClick: MouseEventHandler = useCallback(() => setFeedbackOpen(true), []);
+  const onDonationClick: MouseEventHandler = useCallback(() => setDonationOpen(true), []);
   const onVersionHistoryClick: MouseEventHandler = useCallback(() => {
     const seenVersion = WWStorage.getVersionSeen();
     const newVersionEntries = versionUtils.getNewVersions(versionHistory, seenVersion);
@@ -97,6 +100,7 @@ const GlobalButtonsRoot: React.FC<GlobalButtonsRootProps> = ({
         onSettingsClick={onSettingsClick}
         onVersionHistoryClick={onVersionHistoryClick}
         onFeedbackClick={onFeedbackClick}
+        onDonationClick={onDonationClick}
         onTutorialClick={onTutorialClick}
         onMenuClick={onMenuClick}
         isMenuOpen={isMenuOpen}
@@ -116,6 +120,8 @@ const GlobalButtonsRoot: React.FC<GlobalButtonsRootProps> = ({
         <VersionHistoryModal onClose={() => setVersionHistoryOpen(false)} versionHistory={versionHistory} newVersions={newVersions} variant="publi24" />}
       {isFeedbackOpen &&
         <FeedbackModal onClose={() => setFeedbackOpen(false)} />}
+      {isDonationOpen &&
+        <DonationModal onClose={() => setDonationOpen(false)} />}
     </>
   );
 };

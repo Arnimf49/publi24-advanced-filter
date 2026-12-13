@@ -4,6 +4,7 @@ import {StarIcon} from '../../../common/components/Icons/StarIcon';
 import {MenuIcon} from '../../../common/components/Icons/MenuIcon';
 import {HistoryIcon} from '../../../common/components/Icons/HistoryIcon';
 import {FeedbackIcon} from '../../../common/components/Icons/FeedbackIcon';
+import {DonationIcon} from '../../../common/components/Icons/DonationIcon';
 import {SettingsIcon} from '../../../common/components/Icons/SettingsIcon';
 import {P24faLogoLight} from '../../../common/components/Logo/P24faLogoLight';
 import {P24faLogoDark} from '../../../common/components/Logo/P24faLogoDark';
@@ -18,6 +19,7 @@ type GlobalButtonsProps = {
   onSettingsClick: MouseEventHandler;
   onVersionHistoryClick: MouseEventHandler;
   onFeedbackClick: MouseEventHandler;
+  onDonationClick: MouseEventHandler;
   onMenuClick: MouseEventHandler;
   isMenuOpen: boolean;
   onMenuClose: () => void;
@@ -36,6 +38,7 @@ const GlobalButtons: React.FC<GlobalButtonsProps> =
   onSettingsClick,
   onVersionHistoryClick,
   onFeedbackClick,
+  onDonationClick,
   onMenuClick,
   isMenuOpen,
   onMenuClose,
@@ -175,6 +178,18 @@ const GlobalButtons: React.FC<GlobalButtonsProps> =
           >
             <SettingsIcon fill="currentColor"/>
             <span>Setări</span>
+          </button>
+          <button
+            type="button"
+            className={styles.menuItem}
+            data-wwid="donation-button"
+            onClick={(e) => {
+              onDonationClick(e);
+              onMenuClose();
+            }}
+          >
+            <DonationIcon fill="currentColor"/>
+            <span>Donații</span>
           </button>
         </div>
       )}

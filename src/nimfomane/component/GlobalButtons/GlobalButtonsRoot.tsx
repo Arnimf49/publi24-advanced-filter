@@ -4,6 +4,7 @@ import {NimfomaneStorage} from '../../core/storage';
 import FavoritesModalRoot from './FavoritesModal/FavoritesModalRoot';
 import VersionHistoryModal from '../../../common/components/VersionHistoryModal/VersionHistoryModal';
 import FeedbackModal from '../../../common/components/FeedbackModal/FeedbackModal';
+import DonationModal from '../../../common/donations/DonationModal';
 import SettingsModalRoot from './SettingsModal/SettingsModalRoot';
 import {versionHistory} from '../../data/versionHistory';
 import {versionUtils} from '../../../common/versionUtils';
@@ -17,6 +18,7 @@ const GlobalButtonsRoot: React.FC<GlobalButtonsRootProps> = () => {
   const [isFavsOpen, setFavsOpen] = useState(false);
   const [isVersionHistoryOpen, setVersionHistoryOpen] = useState(false);
   const [isFeedbackOpen, setFeedbackOpen] = useState(false);
+  const [isDonationOpen, setDonationOpen] = useState(false);
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const [isMenuOpen, setMenuOpen] = useState(false);
   const [favsCount, setFavsCount] = useState<number | null>(null);
@@ -51,6 +53,7 @@ const GlobalButtonsRoot: React.FC<GlobalButtonsRootProps> = () => {
 
   const onFavsClick: MouseEventHandler = useCallback(() => setFavsOpen(true), []);
   const onFeedbackClick: MouseEventHandler = useCallback(() => setFeedbackOpen(true), []);
+  const onDonationClick: MouseEventHandler = useCallback(() => setDonationOpen(true), []);
   const onSettingsClick: MouseEventHandler = useCallback(() => setSettingsOpen(true), []);
   const onVersionHistoryClick: MouseEventHandler = useCallback(() => {
     const seenVersion = NimfomaneStorage.getVersionSeen();
@@ -76,6 +79,7 @@ const GlobalButtonsRoot: React.FC<GlobalButtonsRootProps> = () => {
         onSettingsClick={onSettingsClick}
         onVersionHistoryClick={onVersionHistoryClick}
         onFeedbackClick={onFeedbackClick}
+        onDonationClick={onDonationClick}
         onMenuClick={onMenuClick}
         isMenuOpen={isMenuOpen}
         onMenuClose={onMenuClose}
@@ -91,6 +95,9 @@ const GlobalButtonsRoot: React.FC<GlobalButtonsRootProps> = () => {
       }
       {isFeedbackOpen &&
         <FeedbackModal onClose={() => setFeedbackOpen(false)} />
+      }
+      {isDonationOpen &&
+        <DonationModal onClose={() => setDonationOpen(false)} />
       }
       {isSettingsOpen &&
         <SettingsModalRoot onClose={() => setSettingsOpen(false)}/>

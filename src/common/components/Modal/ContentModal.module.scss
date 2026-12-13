@@ -169,18 +169,68 @@
   position: relative;
   box-sizing: border-box;
 
+  /* Shared form-control tokens. New modal controls should use these so all
+   * modals match the established settings styling. */
+  --ww-control-bg: #f5f5f5;
+  --ww-control-border: rgba(0, 0, 0, 0.1);
+  --ww-control-text: #333;
+  --ww-control-description: #555;
+  --ww-control-active-bg: #1177bb;
+  --ww-control-active-text: #fff;
+  --ww-primary-bg: #1177bb;
+  --ww-primary-text: #fff;
+  --ww-control-hover-bg: rgba(17, 119, 187, 0.08);
+  --ww-control-hover-border: #1177bb;
+  --ww-secondary-hover-bg: rgba(0, 0, 0, 0.07);
+  --ww-input-bg: #fff;
+  --ww-input-border: #ccc;
+  --ww-input-text: #333;
+  --ww-input-placeholder: #777;
+  --ww-input-focus: #1177bb;
+  --ww-input-focus-ring: rgba(17, 119, 187, 0.2);
+  --ww-footer-bg: rgba(236, 236, 236, 0.74);
+  --ww-footer-border: rgba(0, 0, 0, 0.1);
+
   :global(.onMobile) & {
     margin-top: 105px;
   }
   :global(.dark) & {
     color: #bfbfbf;
     background: #1f1f1f;
+
+    --ww-control-bg: #28292a;
+    --ww-control-border: rgba(255, 255, 255, 0.08);
+    --ww-control-text: #bfbfbf;
+    --ww-control-description: #b9b9b9;
+    --ww-control-active-bg: #8ab4f8;
+    --ww-control-active-text: #111;
+    --ww-primary-bg: #8ab4f8;
+    --ww-primary-text: #111;
+    --ww-control-hover-bg: #303236;
+    --ww-control-hover-border: #52b1fa;
+    --ww-secondary-hover-bg: rgba(255, 255, 255, 0.08);
+    --ww-input-bg: #2a2a2a;
+    --ww-input-border: rgba(255, 255, 255, 0.1);
+    --ww-input-text: #d6d6d6;
+    --ww-input-placeholder: #9a9a9a;
+    --ww-input-focus: #8ab4f8;
+    --ww-input-focus-ring: rgba(138, 180, 248, 0.28);
+    --ww-footer-bg: rgba(31, 31, 31, 0.74);
+    --ww-footer-border: rgba(255, 255, 255, 0.08);
   }
   :global(.publi24.dark) & {
     border-color: rgb(60 84 123);
   }
   :global(.nimfomane) & {
     border-color: rgb(47, 73, 121);
+
+    --ww-control-active-bg: rgb(47, 73, 121);
+    --ww-primary-bg: rgb(47, 73, 121);
+    --ww-primary-text: #fff;
+    --ww-control-hover-bg: rgba(47, 73, 121, 0.08);
+    --ww-control-hover-border: rgb(47, 73, 121);
+    --ww-input-focus: rgb(47, 73, 121);
+    --ww-input-focus-ring: rgba(47, 73, 121, 0.2);
   }
 }
 
@@ -224,6 +274,26 @@
   background: rgb(24 25 28);
   color: #c4c9d2;
   border-color: rgba(143, 179, 239, 0.18);
+
+  --ww-control-bg: #24272e;
+  --ww-control-border: #3a404a;
+  --ww-control-text: #d4d9e2;
+  --ww-control-description: #98a1af;
+  --ww-control-active-bg: #8fb3ef;
+  --ww-control-active-text: #111;
+  --ww-primary-bg: rgb(54, 72, 101);
+  --ww-primary-text: #fff;
+  --ww-control-hover-bg: #2a2e36;
+  --ww-control-hover-border: #8fb3ef;
+  --ww-secondary-hover-bg: rgba(255, 255, 255, 0.08);
+  --ww-input-bg: #24272e;
+  --ww-input-border: rgba(143, 179, 239, 0.28);
+  --ww-input-text: #d4d9e2;
+  --ww-input-placeholder: #98a1af;
+  --ww-input-focus: #8fb3ef;
+  --ww-input-focus-ring: rgba(143, 179, 239, 0.3);
+  --ww-footer-bg: rgba(24, 25, 28, 0.74);
+  --ww-footer-border: #3a404a;
 }
 
 :global(.dark .nimfomane) .header {
@@ -251,8 +321,430 @@
   }
 }
 
+.formField {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.formLabel {
+  display: block;
+  margin: 0 0 4px;
+  padding: 0;
+  font-size: 15px !important;
+  line-height: 130%;
+  font-weight: 700;
+  color: var(--ww-control-text, #333);
+}
+
+.formRequiredMark {
+  color: #cc3333;
+  font-weight: 800;
+}
+
+.formDescription {
+  margin: 0 0 6px;
+  font-size: 13px;
+  line-height: 140%;
+  color: var(--ww-control-description, #555);
+}
+
+.formInput {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--ww-input-border, #ccc) !important;
+  background: var(--ww-input-bg, #fff) !important;
+  color: var(--ww-input-text, #333) !important;
+  -webkit-text-fill-color: var(--ww-input-text, #333) !important;
+  font: inherit;
+  font-size: 14px;
+  box-sizing: border-box;
+  transition: border-color 0.05s linear, box-shadow 0.05s linear !important;
+
+  &::placeholder {
+    color: var(--ww-input-placeholder, #777) !important;
+    -webkit-text-fill-color: var(--ww-input-placeholder, #777) !important;
+  }
+
+  &:hover:not(:focus):not(:disabled) {
+    border-color: var(--ww-control-hover-border, #1177bb) !important;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--ww-input-focus, #1177bb) !important;
+    box-shadow: 0 0 0 2px var(--ww-input-focus-ring, rgba(17, 119, 187, 0.2));
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+}
+
+.formError {
+  margin: 0;
+  color: #cc3333;
+  font-size: 13px;
+  line-height: 140%;
+}
+
+.formWarning {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: rgba(224, 169, 78, 0.16);
+  color: #a86b00;
+  font-size: 13px;
+  line-height: 145%;
+
+  :global(.dark) & {
+    color: #e0a94e;
+  }
+}
+
+.formControl {
+  display: flex;
+  width: 100%;
+  border-radius: 5px;
+  border: 1px solid var(--ww-control-border, rgba(0, 0, 0, 0.1));
+  padding: 10px;
+  margin-bottom: 15px;
+  background: var(--ww-control-bg, #f5f5f5);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+
+  &:hover {
+    background: var(--ww-control-hover-bg, rgba(17, 119, 187, 0.08));
+    border-color: var(--ww-control-hover-border, #1177bb);
+    cursor: pointer;
+  }
+
+  &:active {
+    filter: brightness(0.97);
+  }
+}
+
+.formControlSwitch {
+  width: 55px;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.formControlContent {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.formControlTitle {
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--ww-control-text, #333);
+}
+
+.formControlDescription {
+  margin-top: 5px;
+  font-size: 14px;
+  color: var(--ww-control-description, #555);
+  line-height: 1.4;
+}
+
+@media screen and (max-width: 640px) {
+  .formControlTitle {
+    font-size: 16px;
+  }
+
+  .formControlDescription {
+    font-size: 13px;
+  }
+}
+
+.formChoiceGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.formChoice {
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px;
+  cursor: pointer;
+
+  input[type="radio"] {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    display: inline-block !important;
+    position: relative !important;
+    width: 20px !important;
+    height: 20px !important;
+    flex-shrink: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid var(--ww-input-border, #ccc) !important;
+    border-radius: 50%;
+    background: var(--ww-input-bg, #fff);
+    box-shadow: none !important;
+    outline: none !important;
+    box-sizing: border-box !important;
+    cursor: pointer;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    clip: auto !important;
+    clip-path: none !important;
+    -webkit-clip-path: none !important;
+    z-index: 1 !important;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  input[type="radio"]:checked {
+    border-color: var(--ww-control-active-bg, #1177bb) !important;
+  }
+
+  input[type="radio"]:checked::after {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border-radius: 50%;
+    background: var(--ww-control-active-bg, #1177bb);
+  }
+
+  &:hover {
+    background: var(--ww-control-hover-bg, rgba(17, 119, 187, 0.08));
+    border-color: var(--ww-control-hover-border, #1177bb);
+  }
+}
+
+@media (min-width: 641px) {
+  .formChoice input[type="radio"]:checked::after {
+    inset: 4px;
+  }
+}
+
+.formChoiceSelected,
+.formChoiceSelected:hover {
+  border-color: var(--ww-control-active-bg, #1177bb);
+  box-shadow: inset 0 0 0 0.5px var(--ww-control-active-bg, #1177bb);
+}
+
+.formChoiceSelected .formChoiceTitle {
+  color: var(--ww-control-active-bg, #1177bb);
+}
+
+.formChoiceContent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.formChoiceTitle {
+  font-size: 15px !important;
+  line-height: 130%;
+  font-weight: 700;
+  color: var(--ww-control-text, #333);
+}
+
+.formChoiceLink {
+  color: var(--ww-control-active-bg, #1177bb);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+
+  &:hover {
+    color: var(--ww-control-hover-border, #1177bb);
+  }
+}
+
+.formChoiceDescription {
+  font-size: 13px;
+  line-height: 140%;
+  color: var(--ww-control-description, #555);
+}
+
+.formChoiceIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  padding: 4px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: var(--ww-input-bg, #fff);
+  color: var(--ww-control-text, #333);
+
+  svg,
+  img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: contain;
+  }
+}
+
+.formCheckboxes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.formCheckboxRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 145%;
+  color: var(--ww-control-text, #333);
+  cursor: pointer;
+
+  input[type="checkbox"] {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    display: inline-block !important;
+    position: relative !important;
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    max-width: 20px !important;
+    min-height: 20px !important;
+    max-height: 20px !important;
+    aspect-ratio: 1 / 1;
+    margin: 1px 0 0 0 !important;
+    padding: 0 !important;
+    flex: 0 0 20px;
+    border: 1px solid var(--ww-input-border, #ccc) !important;
+    border-radius: 5px;
+    background: var(--ww-input-bg, #fff) !important;
+    box-shadow: none !important;
+    outline: none !important;
+    box-sizing: border-box !important;
+    cursor: pointer;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    clip: auto !important;
+    clip-path: none !important;
+    -webkit-clip-path: none !important;
+    z-index: 1 !important;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  input[type="checkbox"]:checked {
+    border-color: var(--ww-control-active-bg, #1177bb) !important;
+    background: var(--ww-control-active-bg, #1177bb) !important;
+  }
+
+  input[type="checkbox"]:checked::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 11px;
+    height: 11px;
+    background: var(--ww-control-active-text, #fff);
+    clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+    transform: translate(-50%, -50%);
+  }
+
+  &:hover input[type="checkbox"]:not(:checked) {
+    border-color: var(--ww-control-hover-border, #1177bb) !important;
+  }
+}
+
+.formFooter {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px -20px -20px;
+  padding: 14px 20px;
+  background: var(--ww-footer-bg, rgba(236, 236, 236, 0.74));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid var(--ww-footer-border, rgba(0, 0, 0, 0.1));
+  border-radius: 0 0 8px 8px;
+
+  :global(.onMobile) & {
+    margin: 14px -10px -10px;
+    padding: 12px 10px;
+  }
+}
+
+.formPrimaryButton,
+.formSecondaryButton {
+  min-height: 40px;
+  padding: 9px 24px;
+  border: none;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: filter 0.15s, opacity 0.15s, background 0.15s;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+}
+
+.formPrimaryButton {
+  background: var(--ww-primary-bg, #1177bb);
+  color: var(--ww-primary-text, #fff);
+  min-width: 120px;
+
+  &:hover:not(:disabled) {
+    filter: brightness(0.92);
+  }
+}
+
+.formSecondaryButton {
+  background: var(--ww-control-bg, #f5f5f5);
+  color: var(--ww-control-text, #333);
+  min-width: 110px;
+
+  &:hover:not(:disabled) {
+    background: var(--ww-secondary-hover-bg, rgba(0, 0, 0, 0.07));
+  }
+}
+
 @media screen and (max-width: 640px) {
   .topBorder {
     top: 70px;
+  }
+
+  .formFooter {
+    margin: 14px -10px -10px;
+    padding: 12px 10px;
+  }
+
+  .formPrimaryButton,
+  .formSecondaryButton {
+    padding: 9px 16px;
   }
 }

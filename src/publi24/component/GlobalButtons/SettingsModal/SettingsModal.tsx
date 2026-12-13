@@ -1,5 +1,6 @@
 import React, {ChangeEvent, KeyboardEvent, useState} from 'react';
 import ContentModal from '../../../../common/components/Modal/ContentModal';
+import modalStyles from '../../../../common/components/Modal/ContentModal.module.scss';
 import styles from './SettingsModal.module.scss';
 import type {AutoHideCriterias} from "../../../core/storage";
 import {SettingsIcon} from "../../../../common/components/Icons/SettingsIcon";
@@ -51,23 +52,23 @@ const SettingControl: React.FC<SettingControlProps> =
 
   return (
     <div
-      className={styles.control}
+      className={modalStyles.formControl}
       data-wwid={dataWwid}
       data-wwcriteria={dataCriteria}
       onClick={onToggle}
     >
-      <div className={styles.controlSwitch}>
+      <div className={modalStyles.formControlSwitch}>
         <Switch isOn={isOn}/>
       </div>
-      <div className={styles.controlContent} onClick={handleContentClick}>
-        <div className={styles.controlTitle}>{title}</div>
+      <div className={modalStyles.formControlContent} onClick={handleContentClick}>
+        <div className={modalStyles.formControlTitle}>{title}</div>
         {description && showDetails && (
-          <div className={`${styles.controlDescription}`}>
+          <div className={modalStyles.formControlDescription}>
             {description}
           </div>
         )}
         {children && showChildren && (
-          <div className={`${styles.controlDescription}`}>
+          <div className={modalStyles.formControlDescription}>
             {children}
           </div>
         )}
@@ -205,7 +206,7 @@ const SettingsModal: React.FC<SettingsModalProps> =
         showChildren={settings.whatsappMessageEnabled}
       >
         <textarea
-          className={styles.controlInput}
+          className={`${modalStyles.formInput} ${styles.controlInput}`}
           value={settings.whatsappMessage}
           onChange={(e) => onWhatsappMessageChange(e.target.value)}
           onClick={(e) => e.stopPropagation()}
@@ -264,7 +265,7 @@ const SettingsModal: React.FC<SettingsModalProps> =
         showChildren={settings.defaultManualHideReasonEnabled}
       >
         <select
-          className={styles.controlSelect}
+          className={`${modalStyles.formInput} ${styles.controlSelect}`}
           value={settings.defaultManualHideReason}
           onChange={(e) => onDefaultManualHideReasonChange(e.target.value)}
           onClick={(e) => e.stopPropagation()}
@@ -306,7 +307,7 @@ const SettingsModal: React.FC<SettingsModalProps> =
           >
             <input
               type="number"
-              className={styles.controlInput}
+              className={`${modalStyles.formInput} ${styles.controlInput}`}
               defaultValue={settings.maxAgeValue ?? ''}
               onChange={(e) => handleValueChange('maxAgeValue', e)}
               onKeyDown={handleInputKeyDown}
@@ -324,7 +325,7 @@ const SettingsModal: React.FC<SettingsModalProps> =
           >
             <input
               type="number"
-              className={styles.controlInput}
+              className={`${modalStyles.formInput} ${styles.controlInput}`}
               defaultValue={settings.minHeightValue ?? ''}
               onChange={(e) => handleValueChange('minHeightValue', e)}
               onKeyDown={handleInputKeyDown}
@@ -342,7 +343,7 @@ const SettingsModal: React.FC<SettingsModalProps> =
           >
             <input
               type="number"
-              className={styles.controlInput}
+              className={`${modalStyles.formInput} ${styles.controlInput}`}
               defaultValue={settings.maxHeightValue ?? ''}
               onChange={(e) => handleValueChange('maxHeightValue', e)}
               onKeyDown={handleInputKeyDown}
@@ -360,7 +361,7 @@ const SettingsModal: React.FC<SettingsModalProps> =
           >
             <input
               type="number"
-              className={styles.controlInput}
+              className={`${modalStyles.formInput} ${styles.controlInput}`}
               defaultValue={settings.maxWeightValue ?? ''}
               onChange={(e) => handleValueChange('maxWeightValue', e)}
               onKeyDown={handleInputKeyDown}
@@ -431,8 +432,8 @@ const SettingsModal: React.FC<SettingsModalProps> =
       <h2 className={styles.header}>Transfer date</h2>
       <p className={styles.storageInfo}>Spațiu de stocare: <b>{storageUsagePercent === null ? 'n/a' : `${Math.floor(storageUsagePercent)}%`}</b> folosit.</p>
       {importMessage && <p className={`${importMessage[0]} ${styles.importMessage}`}>{importMessage[1]}</p>}
-      <button onClick={handleExport} className={styles.button}>↑ export</button>
-      <button onClick={onImport} className={styles.button}>↓ import</button>
+      <button onClick={handleExport} className={`${modalStyles.formPrimaryButton} ${styles.button}`}>↑ export</button>
+      <button onClick={onImport} className={`${modalStyles.formPrimaryButton} ${styles.button}`}>↓ import</button>
 
     </ContentModal>
   );

@@ -1,5 +1,6 @@
 import React, {ChangeEventHandler, useEffect, useState} from 'react';
 import GeneralModal from '../../../../../common/components/Modal/GeneralModal';
+import modalStyles from '../../../../../common/components/Modal/ContentModal.module.scss';
 import styles from './AdsModal.module.scss';
 import type {AdData} from "../../../../core/adData";
 import ErrorDisplay from "../../ErrorDisplay/ErrorDisplay";
@@ -96,7 +97,7 @@ const AdsModal: React.FC<AdsModalProps> = ({
     >
       <input
         type="text"
-        className={styles.phoneInput}
+        className={`${modalStyles.formInput} ${styles.phoneInput}`}
         data-wwid="phone-input"
         placeholder="Număr telefon"
         onChange={onInputChange}

@@ -139,7 +139,7 @@ const utils = {
     };
   },
 
-  async makeContext(useProxy: boolean = false, headless: boolean = false) {
+  async makeContext(useProxy: boolean = false, headless: boolean = false, browserType: typeof chromium = chromium, overrides: {hasTouch?: boolean; viewport?: {width: number; height: number}} = {}) {
     const preserveFocus = !process.env.CI && !headless;
     const activeWindow = preserveFocus ? INITIAL_ACTIVE_WINDOW : undefined;
 
@@ -167,13 +167,14 @@ const utils = {
       console.info(`Using proxy ${index}: ${server}`);
     }
 
-    const context = await chromium.launchPersistentContext('', {
+    const context = await browserType.launchPersistentContext('', {
       channel: 'chromium',
       headless,
-      viewport: {
+      viewport: overrides.viewport ?? {
         width: Math.max(1550, Math.min(fingerprint.screen.width, 1920)),
         height: Math.max(700, Math.min(fingerprint.screen.height, 900)),
       },
+      ...(overrides.hasTouch ? {hasTouch: true} : {}),
       extraHTTPHeaders: {
         'accept-language': headers['accept-language'],
       },
@@ -182,7 +183,6 @@ const utils = {
         '--no-sandbox',
         `--disable-extensions-except=${EXTENSION_PATH}`,
         `--load-extension=${EXTENSION_PATH}`,
-        '--start-maximized',
       ],
       userAgent: fingerprint.navigator.userAgent,
       colorScheme: 'dark',

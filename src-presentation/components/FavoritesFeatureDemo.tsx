@@ -273,6 +273,7 @@ const FavoritesFeatureDemo: React.FC = () => {
             }}
             onVersionHistoryClick={() => undefined}
             onFeedbackClick={() => undefined}
+            onDonationClick={() => undefined}
             onTutorialClick={() => undefined}
             onMenuClick={() => undefined}
             isMenuOpen={false}

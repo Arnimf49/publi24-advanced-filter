@@ -37,30 +37,8 @@
 input[type="text"].phoneInput {
   font-weight: bold;
   font-size: 1.2rem;
-  padding: 8px 12px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
   width: 100%;
   box-sizing: border-box;
-
-  &:disabled {
-    background-color: #f0f0f0;
-  }
-
-  :global(.dark) & {
-    color: #bfbfbf;
-    border-color: #494949;
-    background-color: #4d5156;
-    ::placeholder {
-      color: #bfbfbf;
-    }
-    &:focus {
-      border-color: #52b1fa;
-    }
-    &:disabled {
-      background-color: #434343;
-    }
-  }
 }
 
 .resultsInfo {

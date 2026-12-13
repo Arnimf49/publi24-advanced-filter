@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import ContentModal from '../../../../common/components/Modal/ContentModal';
+import modalStyles from '../../../../common/components/Modal/ContentModal.module.scss';
 import styles from './SettingsModal.module.scss';
 import {SettingsIcon} from '../../../../common/components/Icons/SettingsIcon';
 
@@ -29,17 +30,17 @@ type SettingControlProps = {
 
 const SettingControl: React.FC<SettingControlProps> = ({ title, description, isOn, onToggle, dataWwid }) => (
   <div
-    className={styles.control}
+    className={modalStyles.formControl}
     data-wwid={dataWwid}
     onClick={onToggle}
   >
-    <div className={styles.controlSwitch}>
+    <div className={modalStyles.formControlSwitch}>
       <Switch isOn={isOn}/>
     </div>
-    <div className={styles.controlContent}>
-      <div className={styles.controlTitle}>{title}</div>
+    <div className={modalStyles.formControlContent}>
+      <div className={modalStyles.formControlTitle}>{title}</div>
       {description && (
-        <div className={styles.controlDescription}>{description}</div>
+        <div className={modalStyles.formControlDescription}>{description}</div>
       )}
     </div>
   </div>
@@ -118,8 +119,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         Spațiu de stocare: <b>{storageUsagePercent === null ? 'n/a' : `${Math.floor(storageUsagePercent)}%`}</b> folosit.
       </p>
       {importMessage && <p className={`${importMessage[0]} ${styles.importMessage}`}>{importMessage[1]}</p>}
-      <button onClick={handleExport} className={styles.button}>↑ export</button>
-      <button onClick={onImport} className={styles.button}>↓ import</button>
+      <button onClick={handleExport} className={`${modalStyles.formPrimaryButton} ${styles.button}`}>↑ export</button>
+      <button onClick={onImport} className={`${modalStyles.formPrimaryButton} ${styles.button}`}>↓ import</button>
     </ContentModal>
   );
 };

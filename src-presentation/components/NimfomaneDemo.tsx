@@ -492,6 +492,7 @@ const NimfomaneSite: React.FC<{
             onSettingsClick={() => undefined}
             onVersionHistoryClick={() => undefined}
             onFeedbackClick={() => undefined}
+            onDonationClick={() => undefined}
             onMenuClick={() => undefined}
             isMenuOpen={false}
             onMenuClose={() => undefined}

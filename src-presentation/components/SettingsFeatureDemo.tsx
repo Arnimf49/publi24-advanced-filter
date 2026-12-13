@@ -323,6 +323,7 @@ const SettingsFeatureDemo: React.FC = () => {
             onFavsClick={() => undefined}
             onVersionHistoryClick={() => undefined}
             onFeedbackClick={() => undefined}
+            onDonationClick={() => undefined}
             onTutorialClick={() => undefined}
             onMenuClick={() => setIsMenuOpen((current) => !current)}
             isMenuOpen={isMenuOpen}

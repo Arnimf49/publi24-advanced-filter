@@ -20,6 +20,25 @@ export default defineConfig({
 
   projects: [
     {
+      name: 'common',
+      testDir: './tests/common',
+      use: {
+        headless: false,
+        actionTimeout: 15000,
+        launchOptions: {
+          ...(process.env.PLAYWRIGHT_LAUNCH_OPTIONS_EXECUTABLE_PATH
+            ? {
+                executablePath: process.env.PLAYWRIGHT_LAUNCH_OPTIONS_EXECUTABLE_PATH,
+              }
+            : {}),
+        }
+      },
+      timeout: 40000,
+      expect: {
+        timeout: process.env.DONATIONS_REVIEW === '1' ? 0 : 15000,
+      }
+    },
+    {
       name: 'publi24',
       testDir: './tests/publi24',
       use: {

@@ -3,6 +3,7 @@ import GeneralModal from '../Modal/GeneralModal';
 import styles from './FeedbackModal.module.scss';
 import { feedbackClient } from '../../supabase/feedbackClient';
 import { InlineLoader } from '../InlineLoader/InlineLoader';
+import baseStyles from '../Modal/ContentModal.module.scss';
 
 const MAX_CHARS = 700;
 
@@ -59,7 +60,7 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ onClose }) => {
             ) : (
               <>
                 <textarea
-                  className={styles.textarea}
+                  className={`${baseStyles.formInput} ${styles.textarea}`}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   onKeyDown={handleKeyDown}
@@ -70,18 +71,19 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ onClose }) => {
                 <span className={`${styles.charCount} ${isOver ? styles.over : ''}`}>
                   {charCount} / {MAX_CHARS}
                 </span>
-                {error && <p className={styles.errorMessage}>{error}</p>}
+                {error && <p className={baseStyles.formError}>{error}</p>}
               </>
             )}
           </>
         )}
       </div>
 
-      <div className={styles.footer}>
+      <div className={baseStyles.formFooter}>
+        <span/>
         {!success && remaining > 0 && (
           <button
             type="button"
-            className={styles.sendButton}
+            className={baseStyles.formPrimaryButton}
             onClick={handleSend}
             disabled={!canSend}
             title="Ctrl+Enter"
