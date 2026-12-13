@@ -134,10 +134,19 @@ async function loadInspectorEscorteAd(phone: string, ad: InspectorAd, priority: 
   }
 
   const id = idElement.getAttribute('data-url')!.replace(/^.*?adid=([^&]+)&.*$/, '$1').toUpperCase();
+  const existingPhone = WWStorage.getAdPhone(id);
 
-  WWStorage.setAdPhone(id, phone, new Date(ad.created_at).getTime());
-  WWStorage.addPhoneAd(phone, id, publi24Url);
-  WWStorage.setSeenTime(id, new Date(ad.updated_at).getTime());
+  if (existingPhone && existingPhone !== phone) {
+    // Inspector data is not authoritative for an ad that already has a phone.
+    // Force a page-derived re-analysis the next time the ad is registered.
+    WWStorage.delAdProp(id, 'analyzedAt');
+  } else {
+    WWStorage.setAdPhone(id, phone, {
+      url: publi24Url,
+      firstSeenAt: new Date(ad.created_at).getTime(),
+    });
+    WWStorage.setSeenTime(id, new Date(ad.updated_at).getTime());
+  }
 
   return {id, url: publi24Url};
 }

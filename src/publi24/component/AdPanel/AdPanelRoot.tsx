@@ -23,6 +23,7 @@ interface AdPanelRootProps {
   item: HTMLElement;
   renderOptions?: {
     showDuplicates?: boolean;
+    expectedPhone?: string;
   };
 }
 
@@ -398,7 +399,7 @@ const AdPanelRoot: FC<AdPanelRootProps> = ({ id, item, renderOptions }) => {
         errors={errors}
         isDark={misc.getPubliTheme() === 'dark'}
         renderPhoneAndTags={(adId, phone, children) => (
-          <PhoneAndTagsRoot adId={adId} phone={phone}>
+          <PhoneAndTagsRoot adId={adId} phone={phone} expectedPhone={renderOptions?.expectedPhone}>
             {children}
           </PhoneAndTagsRoot>
         )}

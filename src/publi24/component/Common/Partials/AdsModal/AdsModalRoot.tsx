@@ -13,14 +13,6 @@ import {hostPermissions} from "../../../../core/hostPermissions";
 const PAGE_SIZE = 15;
 const MODAL_PRIORITY = 200;
 
-const registerAds = (context: HTMLElement, showDuplicates: boolean) => {
-  renderer.registerAdsInContext(context, {
-    updateSeenTime: true,
-    analysisPriority: MODAL_PRIORITY,
-    renderOptions: {showDuplicates},
-  });
-};
-
 type AdsModalRootProps = {
   close: () => void;
   phone: string;
@@ -41,6 +33,14 @@ const AdsModalRoot: React.FC<AdsModalRootProps> = ({
   const pendingInspectorAdsRef = useRef<InspectorAd[]>([]);
   const totalCountRef = useRef<number>(0);
   const savedScrollRef = useRef<{el: HTMLElement, top: number} | null>(null);
+
+  const registerAds = useCallback((context: HTMLElement, showDuplicates: boolean) => {
+    renderer.registerAdsInContext(context, {
+      updateSeenTime: true,
+      analysisPriority: MODAL_PRIORITY,
+      renderOptions: {showDuplicates, expectedPhone: phone},
+    });
+  }, [phone]);
 
   const clean = useCallback((uuid: string) => {
     WWStorage.removePhoneAd(phone, uuid);
@@ -147,7 +147,7 @@ const AdsModalRoot: React.FC<AdsModalRootProps> = ({
       isMobile={IS_MOBILE_VIEW}
       onRegister={registerAds}
     />
-  ), []);
+  ), [registerAds]);
 
   if (listState === null) {
     return <GlobalLoader message={"La 15+ de anunțuri durează mai mult sa încarce, din cauză la limitari de Publi24."}/>;

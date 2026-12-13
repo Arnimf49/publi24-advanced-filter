@@ -18,14 +18,6 @@ type PhoneSearchRootProps = {
 
 const DEBOUNCE_DELAY = 1500;
 
-const registerAds = (context: HTMLElement, showDuplicates: boolean) => {
-  renderer.registerAdsInContext(context, {
-    updateSeenTime: true,
-    analysisPriority: MODAL_PRIORITY,
-    renderOptions: {showDuplicates},
-  });
-};
-
 const PhoneSearchModalRoot: React.FC<PhoneSearchRootProps> = ({ onClose }) => {
   const [listState, setListState] = useState<{ads: AdData[], breaks: number[], errors: string[]} | null>(null);
   const [searchedPhone, setSearchedPhone] = useState<string | null>(null);
@@ -38,6 +30,14 @@ const PhoneSearchModalRoot: React.FC<PhoneSearchRootProps> = ({ onClose }) => {
   const savedScrollRef = useRef<{el: HTMLElement, top: number} | null>(null);
 
   const debounceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const registerAds = useCallback((context: HTMLElement, showDuplicates: boolean) => {
+    renderer.registerAdsInContext(context, {
+      updateSeenTime: true,
+      analysisPriority: MODAL_PRIORITY,
+      renderOptions: {showDuplicates, expectedPhone: searchedPhone || undefined},
+    });
+  }, [searchedPhone]);
 
   const loadNextPage = useCallback(async () => {
     const el = document.querySelector('[data-wwid="ads-modal"]') as HTMLElement | null;
@@ -176,7 +176,7 @@ const PhoneSearchModalRoot: React.FC<PhoneSearchRootProps> = ({ onClose }) => {
       isMobile={IS_MOBILE_VIEW}
       onRegister={registerAds}
     />
-  ), []);
+  ), [registerAds]);
 
   return (
     <AdsModal

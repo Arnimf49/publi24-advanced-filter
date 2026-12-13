@@ -1,7 +1,8 @@
 import {WWBrowserStorage} from "./browserStorage";
-import {browserApi, IS_MOBILE_VIEW, IS_PROMOTER} from "../../common/globals";
+import {IS_MOBILE_VIEW, IS_PROMOTER} from "../../common/globals";
 import {dataCompression} from "./dataCompression";
 import {ImageResult, ImageSearchError} from "./linksFilter";
+import {storageMigrations} from "./storageMigrations";
 
 export type Publi24StatusValue = 'safe' | 'dup_n_old' | 'dup_old' | 'dead';
 
@@ -17,7 +18,7 @@ export interface AdUuid {
   url: string;
 }
 
-interface AdItem {
+export interface AdItem {
   visibility?: boolean;
   phone?: string | null;
   noPhone?: boolean;
@@ -34,7 +35,7 @@ interface AdItem {
   [key: string]: any;
 }
 
-interface PhoneItem {
+export interface PhoneItem {
   hidden?: boolean;
   hideResetAt?: number;
   ads?: string[]; // Format: "id|url"
@@ -61,32 +62,6 @@ function isImageSearchError(result: ImageResult | ImageSearchError): result is I
 
 function getAdPubli24StatusKey(id: string): string {
   return `ww:publi24_status:${id}`;
-}
-
-function isPubli24Result(result: ImageResult): boolean {
-  if (Array.isArray(result)) {
-    const siteName = result[0].trim().toLowerCase().replace(/^www\./, '');
-    return siteName === 'publi24' || siteName === 'publi24.ro';
-  }
-
-  try {
-    const hostname = new URL(result, 'https://www.google.com').hostname.replace(/^www\./, '').toLowerCase();
-    return hostname === 'publi24.ro';
-  } catch (error) {
-    console.error(`Error parsing image result URL "${result}":`, error);
-    return false;
-  }
-}
-
-function isPubli24AdLink(url: string): boolean {
-  try {
-    const parsedUrl = new URL(url, 'https://www.google.com');
-    return parsedUrl.hostname.replace(/^www\./, '').toLowerCase() === 'publi24.ro'
-      && parsedUrl.pathname.includes('/anunt/');
-  } catch (error) {
-    console.error(`Error parsing publi24 URL "${url}":`, error);
-    return false;
-  }
 }
 
 export interface AutoHideCriterias {
@@ -221,13 +196,39 @@ export const WWStorage = {
     return WWStorage.getAdProp<number>(id, 'hideResetAt');
   },
 
-  setAdPhone(id: string, phone: string, firstSeenAt?: number): void {
-    WWStorage.setAdProp(id, 'phone', phone);
-    WWStorage.delAdProp(id, 'noPhone');
+  setAdPhone(id: string, phone: string, options: {url?: string; firstSeenAt?: number} = {}): void {
+    const upperId = id.toUpperCase();
+    const previousPhone = WWStorage.getAdPhone(upperId);
+    const phoneChanged = previousPhone !== phone;
+    const hasNoPhone = WWStorage.hasAdNoPhone(upperId);
+    const phoneAds = WWStorage.getPhoneAds(phone);
+    const hasPhoneAdsEntry = phoneAds.some(adUuid => adUuid.id.toUpperCase() === upperId);
+    const needsPhoneAdsEntry = !hasPhoneAdsEntry && !!options.url;
+    const needsFirstSeen = !WWStorage.getPhoneProp<number>(phone, 'firstSeen');
 
-    const firstSeen = WWStorage.getPhoneProp<number>(phone, 'firstSeen');
-    if (!firstSeen) {
-      WWStorage.setPhoneProp(phone, 'firstSeen', firstSeenAt ?? Date.now());
+    if (!phoneChanged && !hasNoPhone && !needsPhoneAdsEntry && !needsFirstSeen) {
+      return;
+    }
+
+    if (phoneChanged) {
+      WWStorage.setAdProp(upperId, 'phone', phone);
+    }
+
+    if (hasNoPhone) {
+      WWStorage.delAdProp(upperId, 'noPhone');
+    }
+
+    if (needsPhoneAdsEntry) {
+      phoneAds.push({id: upperId, url: options.url!});
+      WWStorage.setPhoneProp(phone, 'ads', phoneAds.map(adUuid => serializeAdUuid(adUuid)));
+    }
+
+    if (phoneChanged && previousPhone) {
+      WWStorage.removePhoneAd(previousPhone, upperId);
+    }
+
+    if (needsFirstSeen) {
+      WWStorage.setPhoneProp(phone, 'firstSeen', options.firstSeenAt ?? Date.now());
     }
   },
 
@@ -378,19 +379,6 @@ export const WWStorage = {
     }
     const adsArray = Array.isArray(ads) ? [...ads] : [];
     return adsArray.map(uuidStr => parseAdUuid(uuidStr));
-  },
-
-  addPhoneAd(phone: string, id: string, url: string): void {
-    if (!phone || !id || !url) {
-      return;
-    }
-
-    const ads = WWStorage.getPhoneAds(phone);
-    const newAdUuid: AdUuid = {id, url};
-    if (!ads.some(adUuid => adUuid.id === id)) {
-      ads.push(newAdUuid);
-      WWStorage.setPhoneProp(phone, 'ads', ads.map(adUuid => serializeAdUuid(adUuid)));
-    }
   },
 
   removePhoneAd(phone: string, uuidOrId: string | AdUuid): void {
@@ -890,373 +878,11 @@ export const WWStorage = {
   },
 
   async upgrade(): Promise<void> {
-    const version = WWStorage.getVersion();
-    const currentVersion = 10;
-    const parsedVersion = version ? parseInt(version, 10) : currentVersion;
+    await storageMigrations.upgrade(WWStorage);
 
-    type MigrationFunction = () => void | Promise<void>;
-    const migrations: Record<number, MigrationFunction> = {
-      // --- MIGRATION from v1 to v2 ---
-      1: () => {
-        console.log("Running migration v1 -> v2");
-        const allItems: Record<string, string> = { ...localStorage };
-
-        Object.entries(allItems).forEach(([key, value]) => {
-          let match: RegExpMatchArray | null;
-          try {
-            if ((match = key.match(/^ww:visibility:([^:]+)$/))) {
-              WWStorage.setAdVisibility(match[1], value !== 'false');
-            } else if ((match = key.match(/^ww:phone:([^:]+)$/))) {
-              WWStorage.setAdPhone(match[1], value.trim());
-            } else if ((match = key.match(/^ww:phone:([^:]+):visible$/))) {
-              WWStorage.setPhoneHidden(match[1].trim(), value === 'false');
-            } else if ((match = key.match(/^ww:no_phone:([^:]+)$/))) {
-              WWStorage.setAdNoPhone(match[1].trim(), true);
-            }
-            if (match) {
-              localStorage.removeItem(match[0]);
-            }
-          } catch (e) {
-            console.error(`Migration v1 error processing key ${key}:`, e);
-          }
-        });
-      },
-
-      // --- MIGRATION from v2 to v3 ---
-      2: () => {
-        console.log("Running migration v2 -> v3");
-        const allItems: Record<string, string> = { ...localStorage };
-
-        Object.entries(allItems).forEach(([key, value]) => {
-          let match: RegExpMatchArray | null;
-          try {
-            if ((match = key.match(/^ww2:hidden-phones$/))) {
-              const phones: string[] = JSON.parse(value);
-              phones.forEach((phone) => WWStorage.setPhoneHidden(phone, true));
-            } else if ((match = key.match(/^ww2:phone-ads:([^:]+)$/))) {
-              const phone = match[1];
-              const adsArray: string[] = JSON.parse(value);
-              adsArray.forEach(adString => {
-                const parts = adString.split('|');
-                if (parts.length >= 2) {
-                  WWStorage.addPhoneAd(phone, parts[0], parts.slice(1).join('|'));
-                }
-              });
-            } else if ((match = key.match(/^ww2:phone-h-reason:([^:]+)$/))) {
-              WWStorage.setPhoneHiddenReason(match[1], value);
-            }
-            if (match) {
-              localStorage.removeItem(match[0]);
-            }
-          } catch (e) {
-            console.error(`Migration v2 error processing key ${key}:`, e);
-          }
-        });
-      },
-
-      // --- MIGRATION from v3 to v4 ---
-      3: () => {
-        console.log("Running migration v3 -> v4");
-        const favsString = localStorage.getItem('ww:temp_save');
-        if (favsString) {
-          const favs: string[] = JSON.parse(favsString);
-          favs.forEach(f => {
-            try {
-              const id = f.split('|')[0];
-              const phone = WWStorage.getAdPhone(id);
-              if (phone) {
-                WWStorage.toggleFavorite(phone, true);
-              }
-            } catch (e) {
-              console.error(`Migration v3 error processing favorite entry ${f}:`, e);
-            }
-          });
-          localStorage.removeItem('ww:temp_save');
-        }
-      },
-
-      // --- MIGRATION from v4 to v5 ---
-      4: () => {
-        console.log("Running migration v4 -> v5");
-        const favs = WWStorage.getFavorites();
-        favs.forEach(fav => {
-          const ads = WWStorage.getPhoneAds(fav);
-          const first = ads[0];
-          if (first) {
-            const firstPhone = WWStorage.getAdPhone(first.id);
-            if (!firstPhone) {
-              WWStorage.toggleFavorite(fav);
-            } else if (firstPhone !== fav) {
-              WWStorage.toggleFavorite(fav);
-              WWStorage.toggleFavorite(firstPhone, true);
-            }
-          }
-        })
-      },
-
-      // --- MIGRATION from v5 to v6 ---
-      5: () => {
-        console.log("Running migration v5 -> v6");
-        const allItems: Record<string, string> = { ...localStorage };
-
-        Object.entries(allItems).forEach(([key, value]) => {
-          try {
-            if (key.match(/^ww2:phone:/)) {
-              const phoneItem: PhoneItem = JSON.parse(value);
-              if (phoneItem.ads && Array.isArray(phoneItem.ads)) {
-                let modified = false;
-                phoneItem.ads = phoneItem.ads.map(adEntry => {
-                  const parts = adEntry.split('|');
-                  if (parts.length >= 2 && parts[1].startsWith('http')) {
-                    modified = true;
-                    return `${parts[0]}|${dataCompression.compressAdLink(parts[1])}`;
-                  }
-                  return adEntry;
-                });
-                if (modified) {
-                  localStorage.setItem(key, JSON.stringify(phoneItem));
-                }
-              }
-            } else if (key.match(/^ww2:[^:]+$/)) {
-              const adItem: AdItem = JSON.parse(value);
-              let modified = false;
-
-              if (adItem.duplicatesInOtherLoc && Array.isArray(adItem.duplicatesInOtherLoc)) {
-                adItem.duplicatesInOtherLoc = adItem.duplicatesInOtherLoc.map(link => {
-                  if (link.startsWith('http')) {
-                    modified = true;
-                    return dataCompression.compressAdLink(link);
-                  }
-                  return link;
-                });
-              }
-
-              if (adItem.duplicatesInOtherLocNotOld && Array.isArray(adItem.duplicatesInOtherLocNotOld)) {
-                adItem.duplicatesInOtherLocNotOld = adItem.duplicatesInOtherLocNotOld.map(link => {
-                  if (link.startsWith('http')) {
-                    modified = true;
-                    return dataCompression.compressAdLink(link);
-                  }
-                  return link;
-                });
-              }
-
-              if (adItem.deadLinks && Array.isArray(adItem.deadLinks)) {
-                adItem.deadLinks = adItem.deadLinks.map(link => {
-                  if (link.startsWith('http')) {
-                    modified = true;
-                    return dataCompression.compressAdLink(link);
-                  }
-                  return link;
-                });
-              }
-
-              if (modified) {
-                localStorage.setItem(key, JSON.stringify(adItem));
-              }
-            }
-          } catch (e) {
-            console.error(`Migration v5 error processing key ${key}:`, e);
-          }
-        });
-
-        _WW_STORE_CACHE.item = {};
-        _WW_STORE_CACHE.phone = {};
-        console.log("Migration v5 -> v6 complete: All links compressed");
-      },
-
-      // --- MIGRATION from v6 to v7 ---
-      6: () => {
-        console.log("Running migration v6 -> v7");
-        const allItems: Record<string, string> = { ...localStorage };
-        let cleanedCount = 0;
-
-        Object.entries(allItems).forEach(([key, value]) => {
-          try {
-            if (key.match(/^ww2:(phone:|[^:]+$)/)) {
-              const item = JSON.parse(value);
-              let modified = false;
-
-              Object.keys(item).forEach(prop => {
-                if (item[prop] === null || item[prop] === undefined) {
-                  delete item[prop];
-                  modified = true;
-                } else if (key.match(/^ww2:[^:]+$/) && (prop === 'visibility' || prop === 'noPhone') && typeof item[prop] === 'boolean') {
-                  item[prop] = item[prop] ? 1 : 0;
-                  modified = true;
-                } else if (key.match(/^ww2:phone:/) && prop === 'hidden' && typeof item[prop] === 'boolean') {
-                  item[prop] = item[prop] ? 1 : 0;
-                  modified = true;
-                }
-              });
-
-              if (modified) {
-                localStorage.setItem(key, JSON.stringify(item));
-                cleanedCount++;
-              }
-            }
-          } catch (e) {
-            console.error(`Migration v6 error processing key ${key}:`, e);
-          }
-        });
-
-        _WW_STORE_CACHE.item = {};
-        _WW_STORE_CACHE.phone = {};
-        console.log(`Migration v6 -> v7 complete: Removed null properties and converted booleans from ${cleanedCount} items`);
-      },
-
-      // --- MIGRATION from v7 to v8 ---
-      7: () => {
-        console.log("Running migration v7 -> v8");
-        const oldKeys = [
-          'ww:analytics-sent-version',
-          'ww:analytics-last-checked',
-        ];
-        oldKeys.forEach(key => localStorage.removeItem(key));
-        console.log("Migration v7 -> v8 complete: Removed legacy analytics keys");
-      },
-
-      // --- MIGRATION from v8 to v9 ---
-      8: () => {
-        console.log("Running migration v8 -> v9");
-        const allItems: Record<string, string> = { ...localStorage };
-        let removedCount = 0;
-
-        Object.entries(allItems).forEach(([key, value]) => {
-          if (!key.match(/^ww2:phone:(.+)$/)) {
-            return;
-          }
-          try {
-            const phoneItem: PhoneItem = JSON.parse(value);
-            if (!phoneItem.ads || !Array.isArray(phoneItem.ads) || phoneItem.ads.length === 0) {
-              const phone = key.replace(/^ww2:phone:/, '');
-              removePhoneItem(phone);
-              removedCount++;
-            }
-          } catch (e) {
-            console.error(`Migration v8 error processing key ${key}:`, e);
-          }
-        });
-
-        _WW_STORE_CACHE.phone = {};
-        console.log(`Migration v8 -> v9 complete: Removed ${removedCount} orphaned phone items with no ads`);
-      },
-
-      // --- MIGRATION from v9 to v10 ---
-      9: async () => {
-        console.log("Running migration v9 -> v10");
-        const browserData = await browserApi.storage.local.get(null) as Record<string, any>;
-        const imageResultKeys = Object.keys(browserData).filter(key => /^ww:image_results:/.test(key));
-        let migratedCount = 0;
-
-        await Promise.all(imageResultKeys.map(async (key) => {
-          const id = key.replace(/^ww:image_results:/, '');
-          const imageResults = browserData[key] as Array<ImageResult | ImageSearchError> | undefined;
-
-          if (!Array.isArray(imageResults)) {
-            return;
-          }
-
-          const statusKey = getAdPubli24StatusKey(id);
-
-          if (browserData[statusKey] !== undefined) {
-            return;
-          }
-
-          const adItemKey = `ww2:${id}`;
-          const adItemRaw = localStorage.getItem(adItemKey);
-          let adItem: AdItem = {};
-
-          if (adItemRaw) {
-            try {
-              adItem = JSON.parse(adItemRaw);
-            } catch (error) {
-              console.error(`Migration v9 error parsing ${adItemKey}:`, error);
-            }
-          }
-
-          const duplicates = adItem.duplicatesInOtherLoc || [];
-          const notOldDuplicates = adItem.duplicatesInOtherLocNotOld || [];
-          const deadLinks = adItem.deadLinks || [];
-          const statuses: Publi24StatusEntry[] = [];
-
-          for (const result of imageResults) {
-            if (isImageSearchError(result) || !isPubli24Result(result)) {
-              continue;
-            }
-
-            if (Array.isArray(result)) {
-              statuses.push(null);
-              continue;
-            }
-
-            if (!isPubli24AdLink(result)) {
-              statuses.push({ status: 'dead' });
-              continue;
-            }
-
-            const compressedLink = dataCompression.compressAdLink(result);
-
-            if (deadLinks.includes(compressedLink)) {
-              statuses.push({ status: 'dead' });
-            } else if (notOldDuplicates.includes(compressedLink)) {
-              // The legacy not-old list was populated for older duplicates,
-              // so it maps to the suspicious status.
-              statuses.push({ status: 'dup_old' });
-            } else if (duplicates.includes(compressedLink)) {
-              statuses.push({ status: 'dup_n_old' });
-            } else {
-              statuses.push({ status: 'safe' });
-            }
-          }
-
-          await WWBrowserStorage.set(statusKey, statuses);
-
-          if (adItemRaw) {
-            let modified = false;
-
-            (['duplicatesInOtherLoc', 'duplicatesInOtherLocNotOld', 'deadLinks'] as const).forEach((prop) => {
-              if (prop in adItem) {
-                delete adItem[prop];
-                modified = true;
-              }
-            });
-
-            if (modified) {
-              localStorage.setItem(adItemKey, JSON.stringify(adItem));
-            }
-          }
-
-          migratedCount++;
-        }));
-
-        _WW_STORE_CACHE.item = {};
-        console.log(`Migration v9 -> v10 complete: Migrated image statuses for ${migratedCount} ads`);
-      }
-    };
-
-    if (parsedVersion < currentVersion) {
-      console.log(`Upgrading WWStorage from v${parsedVersion} to v${currentVersion}`);
-      for (let i = parsedVersion; i < currentVersion; i++) {
-        if (migrations[i]) {
-          try {
-            console.log(`Running migration for v${i + 1}...`);
-            await migrations[i]();
-            console.log(`Migration for v${i + 1} completed.`);
-          } catch (e) {
-            console.error(`Error during migration for v${i + 1}:`, e);
-            return;
-          }
-        } else {
-          console.warn(`No migration found for version ${i+1}`);
-        }
-      }
-
-      localStorage.setItem('ww:storage:version', String(currentVersion));
-      console.log(`WWStorage upgrade complete. Current version: ${currentVersion}`);
-    } else {
-      console.log(`WWStorage is up to date (v${currentVersion}).`);
-    }
+    _WW_STORE_CACHE.item = {};
+    _WW_STORE_CACHE.phone = {};
+    _WW_STORE_CACHE.save = null;
   }
 };
 

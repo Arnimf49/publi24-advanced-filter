@@ -15,6 +15,7 @@ import {exclusionFilter} from "./exclusionFilter";
 
 interface RenderOptions {
   showDuplicates?: boolean;
+  expectedPhone?: string;
 }
 
 function renderAdElement(item: HTMLElement, id: string, renderOptions?: RenderOptions): () => void {
@@ -83,6 +84,7 @@ interface RegisterAdsOptions {
 export const renderer = {
   registerAdItem(item: HTMLElement, id: string, renderOptions?: RenderOptions, analysisPriority: number = DEFAULT_ANALYSIS_PRIORITY): () => void {
     const phone = WWStorage.getAdPhone(id);
+    const hasNoPhone = WWStorage.hasAdNoPhone(id);
 
     if (phone && WWStorage.isPhoneHidden(phone)) {
       adActions.resetExpiredHides(phone, id);
@@ -92,7 +94,7 @@ export const renderer = {
 
     if (
       !phone
-      || WWStorage.hasAdNoPhone(id)
+      || hasNoPhone
       || adData.isStaleAnalyze(id)
     ) {
       const chain = getInvestigationChain(analysisPriority);
@@ -104,8 +106,9 @@ export const renderer = {
         .then(() => new Promise<void>(resolve => setTimeout(resolve, Math.min(2500, chain.timeout *= 1.3))));
     }
 
-    if (phone) {
-      WWStorage.addPhoneAd(phone, id, adData.getItemUrl(item));
+    if (phone && !hasNoPhone) {
+      // Repairs a missing reverse index entry; setAdPhone is a no-op when the phone is already consistent.
+      WWStorage.setAdPhone(id, phone, {url: adData.getItemUrl(item)});
     }
 
     return renderAdElement(item, id, renderOptions);

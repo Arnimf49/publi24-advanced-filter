@@ -238,3 +238,63 @@ test('Should merge unique local duplicates into inspector escorte results', asyn
   await expect(modal.locator(`[data-articleid="${adId}"]`)).toHaveCount(1);
   await expect(modal.locator(`[data-articleid="${localOnlyAdId}"]`)).toHaveCount(1);
 });
+
+test('Should keep and highlight the stored phone when inspector returns an ad under another phone', async ({ page, context }) => {
+  const queriedPhone = '0712345678';
+  let targetAdId = '';
+  let targetAdUrl = '';
+  let storagePhone = '';
+
+  await context.route('https://api.inspector-escorte.com/v1/ads*', (route) => {
+    const requestPhone = new URL(route.request().url()).searchParams.get('phone') || '';
+
+    if (requestPhone !== queriedPhone || !targetAdUrl) {
+      return route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({data: []})});
+    }
+
+    const now = new Date().toISOString();
+
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        data: [{
+          id: 'inspector-mismatched-phone',
+          title: 'Inspector mismatched phone',
+          description: 'desc',
+          phone: queriedPhone,
+          views: 0,
+          created_at: now,
+          updated_at: now,
+          geolocation: '',
+          images: [],
+          urls: {'inspector-escorte': 'https://inspector-escorte.com/ad/mismatched-phone', publi24: targetAdUrl},
+        }],
+      }),
+    });
+  });
+
+  await utilsPubli.open(context, page, {inspectorEscorte: true});
+
+  const firstAd = await utilsPubli.findFirstAdWithPhone(page);
+  storagePhone = await (await firstAd.$('[data-wwid="phone-number"]'))!.innerText();
+  targetAdId = (await firstAd.getAttribute('data-articleid'))!;
+  targetAdUrl = await (await firstAd.$('.article-title a'))!.evaluate((el: HTMLAnchorElement) => el.href);
+
+  await page.locator('[data-wwid="menu-button"]').click();
+  await page.locator('[data-wwid="phone-search-button"]').click();
+  await page.waitForSelector('[data-wwid="ads-modal"]');
+
+  await page.locator('[data-wwid="phone-input"]').type(queriedPhone);
+
+  const modal = page.locator('[data-wwid="ads-modal"]');
+  const targetAd = modal.locator(`[data-articleid="${targetAdId}"]`);
+  await expect(targetAd).toBeVisible({timeout: 60000});
+
+  const displayedPhone = targetAd.locator('[data-wwid="phone-number"]');
+  await expect(displayedPhone).toHaveText(storagePhone);
+  await expect(displayedPhone).toHaveClass(/phoneMismatch/);
+  await expect(displayedPhone).not.toHaveText(queriedPhone);
+
+  await expect.poll(async () => (await utilsPubli.getAdStorageData(page, targetAdId)).phone).toBe(storagePhone);
+});

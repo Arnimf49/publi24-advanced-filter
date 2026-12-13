@@ -1,6 +1,53 @@
 import {expect, test} from "../helpers/fixture";
 import {utilsPubli} from "../helpers/utilsPubli";
-import {ElementHandle} from "playwright-core";
+import {BrowserContext, ElementHandle, Page} from "playwright-core";
+
+const UPDATED_PHONE = '0726627723';
+const BLANK_PHONE_IMAGE = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+const PHONE_IMAGE_RESPONSE = 'iVBORw0KGgoAAAANSUhEUgAAANwAAABkCAYAAADtw16ZAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAALGSURBVHhe7dfbkeowDABQyqMgyqEXWqGTXNgFLL+CzQ0zC3POJyiJ7Ei2swMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC+wH45npfM6bBbbn/+Opxu/6w4HfJr9seluG0dE+zLJM7HZb8r8rgZjh3JYWZsb5+Hw1I+oXoXfLL6Bd9lL3q20Nbiq+aoG/7hf2JHc3hnw83MQ6sxb87HfYrjc6Wd4rwc978vP9XIaTlkxV5Lsen6vCnCPULxxWZu5RB3sNdi53JoaY+tbYt5qO/RuZ5PFV5oXJXDSrtalKFwshU4XJ+vzGE3fTyvk0PTROxUDg29sbVsMg/ht7DzpcVEw32B9JJ7BdEvtlD81bGvZ73QzsdDWNFbz56J7WnlUJoZ21bz0BLihu/N39XdyQYKonMsWhOPfo8GCTk0xefPxHY0cyjNjG2reSjEGM32LV5uuBdW9VCYl4vSd07RRPc8UviLsS29HDJv3t2GcijCLkabmb/s1YYL1w0d5Yrqya6JTRSLtvWMmdjSWg7RzNhmYq9GcwjSTvdkMeEDhIKZabhUBAMf8vVSncfHJsr+a+QwExs9yyGYGdum89D17LTB5+iu0Okl16vwxDEqNshVs2B6BdX6fSb2ZiiHuzcdJ6dyKK2MjU8Tiia+zFAg1bdDt0lLoVCuusUScrhckXaKdH16zkzs1WgON8Nju9h6Hrr3642Nj9T6Rkinn8ZRKRyN1j7ksxPUkx0g5ZCKqpXX1UzsTA4/Bsf2Y/N5iI2Z5j1d7xvuSxQrcNAspEcFrBRAWK27spU+7ly5elUfjJ3O4WJkbHfvmIesO3N2t69SF3Fv1e7tJlHchboaR6uy3oZ3josy9pUcRsZ29755qBfAtXkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/rDd7h+SFljmIP9RbgAAAABJRU5ErkJggg==';
+
+async function openFavoritePhoneChangeModal(
+  page: Page,
+  context: BrowserContext,
+  {withOtherAd = false}: {withOtherAd?: boolean} = {},
+) {
+  await utilsPubli.open(context, page);
+
+  const firstAd = await utilsPubli.findFirstAdWithPhone(page);
+  await firstAd.waitForSelector('[data-wwid="phone-number"]');
+  const phone = await (await firstAd.$('[data-wwid="phone-number"]'))!.innerText();
+  const adId = (await firstAd.getAttribute('data-articleid'))!;
+  const adUrl = await (await firstAd.$('.article-title a'))!.evaluate((el: HTMLAnchorElement) => el.href);
+  await (await firstAd.$('[data-wwid="fav-toggle"]'))!.click();
+
+  const phoneAds = [`${adId}|${adUrl}`];
+  if (withOtherAd) {
+    await page.evaluate(({phone}) => {
+      localStorage.setItem('ww2:OTHER_AD', JSON.stringify({phone, lastSeen: Date.now()}));
+    }, {phone});
+    phoneAds.push('OTHER_AD|anunturi/matrimoniale/escorte/cluj/cluj-napoca/other-ad/');
+    await utilsPubli.setPhoneStorageProp(page, phone, 'adsOptimized', String(Date.now()));
+  }
+
+  await utilsPubli.setPhoneStorageProp(page, phone, 'ads', phoneAds);
+  await utilsPubli.blockAllAdLoadsExceptPhone(page, phone);
+  await page.reload();
+
+  await page.locator('[data-wwid="favs-button"]').click();
+
+  const modal = page.locator('[data-wwid="favorites-modal"]');
+  await expect(modal).toBeVisible();
+  await expect(modal.locator('[data-wwid="phone-number"]')).toHaveText(phone);
+
+  await page.route('https://www.publi24.ro/DetailAd/PhoneNumberImages?Length=8', (route) => {
+    return route.fulfill({
+      status: 200,
+      body: PHONE_IMAGE_RESPONSE,
+    });
+  });
+
+  return {modal, phone};
+}
 
 test('Should add favorites and view them.', async ({ page, context }) => {
   await utilsPubli.open(context, page);
@@ -291,31 +338,63 @@ test('Should display all favorite information.', async ({ page, context }) => {
   await expect(modal.locator('[data-wwid="fav-toggle"][data-wwstate="on"]')).toBeVisible();
 })
 
-test('Should switch phone number of favorite if phone number changes.', async ({ page, context }) => {
+test('Should transfer favorite when the old phone has no other ads and the ad phone number changes.', async ({ page, context }) => {
+  const {modal} = await openFavoritePhoneChangeModal(page, context);
+
+  await modal.locator('[data-wwid="investigate"]').click();
+  await expect(modal.locator('[data-wwid="phone-number"]')).toHaveText(UPDATED_PHONE);
+  await expect(modal.locator('[data-wwid="fav-toggle"][data-wwstate="on"]')).toBeVisible();
+})
+
+test('Should not transfer favorite when the old phone still has other ads.', async ({ page, context }) => {
+  const {modal, phone} = await openFavoritePhoneChangeModal(page, context, {withOtherAd: true});
+
+  await modal.locator('[data-wwid="investigate"]').click();
+  await expect(modal.locator('[data-wwid="phone-number"]')).toHaveText(UPDATED_PHONE);
+  await expect(modal.locator('[data-wwid="fav-toggle"][data-wwstate="off"]')).toBeVisible();
+
+  const favorites = await page.evaluate(() => JSON.parse(localStorage.getItem('ww:favs') || '[]'));
+  expect(favorites).toContain(phone);
+  expect(favorites).not.toContain(UPDATED_PHONE);
+})
+
+test('Should show favorite without phone after reanalysis, then move it to inactive.', async ({ page, context }) => {
   await utilsPubli.open(context, page);
 
-  const firstAd =  await utilsPubli.findFirstAdWithPhone(page);
-  await firstAd.waitForSelector('[data-wwid="phone-number"]')
-  const phone = await (await firstAd.$('[data-wwid="phone-number"]')).innerText();
-  await (await firstAd.$('[data-wwid="fav-toggle"]')).click();
+  const ad = await utilsPubli.findAdWithoutDuplicates(page);
+  const phone = await (await ad.$('[data-wwid="phone-number"]'))!.innerText();
+  const adId = (await ad.getAttribute('data-articleid'))!;
+  await (await ad.$('[data-wwid="fav-toggle"]'))!.click();
 
   await page.locator('[data-wwid="favs-button"]').click();
 
   const modal = page.locator('[data-wwid="favorites-modal"]');
   await expect(modal).toBeVisible();
-  await expect(modal.locator('[data-wwid="phone-number"]')).toHaveText(phone);
+
+  const favoriteAd = modal.locator(`[data-articleid="${adId}"]`);
+  await expect(favoriteAd.locator('[data-wwid="phone-number"]')).toHaveText(phone);
 
   await page.route('https://www.publi24.ro/DetailAd/PhoneNumberImages?Length=8', (route) => {
-    return route.fulfill({
-      status: 200,
-      body: 'iVBORw0KGgoAAAANSUhEUgAAANwAAABkCAYAAADtw16ZAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAALGSURBVHhe7dfbkeowDABQyqMgyqEXWqGTXNgFLL+CzQ0zC3POJyiJ7Ei2swMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC+wH45npfM6bBbbn/+Opxu/6w4HfJr9seluG0dE+zLJM7HZb8r8rgZjh3JYWZsb5+Hw1I+oXoXfLL6Bd9lL3q20Nbiq+aoG/7hf2JHc3hnw83MQ6sxb87HfYrjc6Wd4rwc978vP9XIaTlkxV5Lsen6vCnCPULxxWZu5RB3sNdi53JoaY+tbYt5qO/RuZ5PFV5oXJXDSrtalKFwshU4XJ+vzGE3fTyvk0PTROxUDg29sbVsMg/ht7DzpcVEw32B9JJ7BdEvtlD81bGvZ73QzsdDWNFbz56J7WnlUJoZ21bz0BLihu/N39XdyQYKonMsWhOPfo8GCTk0xefPxHY0cyjNjG2reSjEGM32LV5uuBdW9VCYl4vSd07RRPc8UviLsS29HDJv3t2GcijCLkabmb/s1YYL1w0d5Yrqya6JTRSLtvWMmdjSWg7RzNhmYq9GcwjSTvdkMeEDhIKZabhUBAMf8vVSncfHJsr+a+QwExs9yyGYGdum89D17LTB5+iu0Okl16vwxDEqNshVs2B6BdX6fSb2ZiiHuzcdJ6dyKK2MjU8Tiia+zFAg1bdDt0lLoVCuusUScrhckXaKdH16zkzs1WgON8Nju9h6Hrr3642Nj9T6Rkinn8ZRKRyN1j7ksxPUkx0g5ZCKqpXX1UzsTA4/Bsf2Y/N5iI2Z5j1d7xvuSxQrcNAspEcFrBRAWK27spU+7ly5elUfjJ3O4WJkbHfvmIesO3N2t69SF3Fv1e7tJlHchboaR6uy3oZ3josy9pUcRsZ29755qBfAtXkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/rDd7h+SFljmIP9RbgAAAABJRU5ErkJggg=='
-    })
+    return route.fulfill({status: 200, body: BLANK_PHONE_IMAGE});
   });
-
   await modal.locator('[data-wwid="investigate"]').click();
-  await expect(modal.locator('[data-wwid="phone-number"]')).not.toHaveText(phone);
-  await expect(modal.locator('[data-wwid="phone-number"]')).toHaveText('0726627723');
-  await expect(modal.locator('[data-wwid="fav-toggle"][data-wwstate="on"]')).toBeVisible();
+
+  await expect.poll(async () => (await utilsPubli.getAdStorageData(page, adId)).noPhone, {timeout: 20000}).toBe(1);
+  await expect(favoriteAd).toBeVisible();
+  await expect(favoriteAd.locator('[data-wwid="no-phone-message"]')).toBeVisible();
+  await expect(favoriteAd.locator('[data-wwid="phone-number"]')).toHaveCount(0);
+  await expect.poll(async () => {
+    const phoneAds = await utilsPubli.getPhoneAds(page, phone);
+    return phoneAds.some(entry => entry.split('|')[0].toUpperCase() === adId.toUpperCase());
+  }, {timeout: 60000}).toBe(false);
+
+  await modal.locator('[data-wwid="close"]').click();
+  await expect(modal).not.toBeVisible();
+
+  await page.locator('[data-wwid="favs-button"]').click();
+  await expect(modal).toBeVisible();
+  await page.locator('[data-wwid="toggle-inactive"]').click();
+  await expect(modal.locator('[data-wwid="no-ads"] [data-wwid="phone-number"]')).toHaveText(phone);
 })
 
 test('Should show new ad when previous was inactive but new appeared.', async ({ page, context }) => {

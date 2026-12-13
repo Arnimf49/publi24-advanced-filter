@@ -6,6 +6,7 @@ import {WhatsAppButton} from "../../../../../common/components/Button/WhatsAppBu
 
 type ContactInfoProps = {
   phone: string;
+  isPhoneMismatch?: boolean;
   isMobile: boolean;
   isDark: boolean;
   noPadding?: boolean;
@@ -22,6 +23,7 @@ type ContactInfoProps = {
 
 const PhoneAndTags: React.FC<ContactInfoProps> = ({
    phone,
+   isPhoneMismatch = false,
    isMobile,
    isDark,
    noPadding = false,
@@ -63,9 +65,9 @@ const PhoneAndTags: React.FC<ContactInfoProps> = ({
     <>
       <h4 style={headingStyle}>
         {isMobile ? (
-          <a href={`tel:${phone}`} className={styles.phone} data-wwid="phone-number">{phone}</a>
+          <a href={`tel:${phone}`} className={`${styles.phone} ${isPhoneMismatch ? styles.phoneMismatch : ''}`} data-wwid="phone-number">{phone}</a>
         ) : (
-          <span className={styles.phone} data-wwid="phone-number">{phone}</span>
+          <span className={`${styles.phone} ${isPhoneMismatch ? styles.phoneMismatch : ''}`} data-wwid="phone-number">{phone}</span>
         )}
         <button
           className={styles.leafButton}

@@ -181,3 +181,51 @@ test('Should stop cleanup after removing an oversized seven-month-old ad.', asyn
   expect(storageState.sevenMonthAd).toBeNull();
   expect(storageState.fiveMonthAd).not.toBeNull();
 });
+
+test('Should remove phone ad references that point to another phone during migration.', async ({ page, context }) => {
+  await utilsPubli.open(context, page);
+
+  await page.evaluate(() => {
+    localStorage.setItem('ww:storage:version', '10');
+    localStorage.setItem('ww2:MISMATCHED_AD', JSON.stringify({
+      phone: '0700000008',
+      lastSeen: Date.now(),
+    }));
+    localStorage.setItem('ww2:VALID_AD', JSON.stringify({
+      phone: '0700000009',
+      lastSeen: Date.now(),
+    }));
+    localStorage.setItem('ww2:NO_PHONE_AD', JSON.stringify({
+      lastSeen: Date.now(),
+    }));
+    localStorage.setItem('ww2:NO_PHONE_WITH_PHONE_AD', JSON.stringify({
+      phone: '0700000009',
+      noPhone: 1,
+      lastSeen: Date.now(),
+    }));
+    localStorage.setItem('ww2:phone:0700000009', JSON.stringify({
+      ads: [
+        'MISMATCHED_AD|anunturi/matrimoniale/escorte/cluj/cluj-napoca/mismatched-ad/',
+        'VALID_AD|anunturi/matrimoniale/escorte/cluj/cluj-napoca/valid-ad/',
+        'NO_PHONE_AD|anunturi/matrimoniale/escorte/cluj/cluj-napoca/no-phone-ad/',
+        'NO_PHONE_WITH_PHONE_AD|anunturi/matrimoniale/escorte/cluj/cluj-napoca/no-phone-with-phone-ad/',
+      ],
+    }));
+  });
+
+  await page.reload();
+  await page.waitForTimeout(700);
+
+  const storageState = await page.evaluate(() => {
+    return {
+      version: localStorage.getItem('ww:storage:version'),
+      phoneItem: localStorage.getItem('ww2:phone:0700000009'),
+    };
+  });
+
+  expect(storageState.version).toBe('11');
+  expect(storageState.phoneItem).toContain('VALID_AD|');
+  expect(storageState.phoneItem).not.toContain('MISMATCHED_AD|');
+  expect(storageState.phoneItem).not.toContain('NO_PHONE_AD|');
+  expect(storageState.phoneItem).not.toContain('NO_PHONE_WITH_PHONE_AD|');
+});

@@ -20,6 +20,7 @@ const randomizeWhatsappMessage = (message: string): string => {
 type PhoneAndTagsRoot = {
   adId?: string,
   phone: string;
+  expectedPhone?: string;
   noPadding?: boolean;
   children?: React.ReactNode;
 };
@@ -27,6 +28,7 @@ type PhoneAndTagsRoot = {
 const PhoneAndTagsRoot: React.FC<PhoneAndTagsRoot> = ({
  adId,
  phone,
+ expectedPhone,
  noPadding = false,
  children,
 }) => {
@@ -63,6 +65,7 @@ const PhoneAndTagsRoot: React.FC<PhoneAndTagsRoot> = ({
     <PhoneAndTags
       noPadding={noPadding}
       phone={phone}
+      isPhoneMismatch={!!expectedPhone && phone !== expectedPhone}
       isMobile={IS_MOBILE_VIEW}
       isDark={misc.getPubliTheme() === 'dark'}
       age={age}

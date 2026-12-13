@@ -65,23 +65,31 @@ async function acquirePhoneNumber(item: Element, id: string, priority: number): 
   }
 
   if (!phone || !phone.trim()) {
+    const previousPhone = WWStorage.getAdPhone(id);
+    if (previousPhone) {
+      WWStorage.removePhoneAd(previousPhone, id);
+    }
     WWStorage.setAdNoPhone(id);
     return false;
   }
 
   const trimmedPhone = phone.trim();
   const previousPhone = WWStorage.getAdPhone(id);
+  const previousPhoneAdIds = previousPhone
+    ? new Set(WWStorage.getPhoneAds(previousPhone).map(adUuid => adUuid.id.toUpperCase()))
+    : new Set<string>();
+  const previousPhoneHadOnlyThisAd = previousPhoneAdIds.size === 1 && previousPhoneAdIds.has(id.toUpperCase());
 
-  WWStorage.setAdPhone(id, trimmedPhone);
-  WWStorage.addPhoneAd(trimmedPhone, id, adData.getItemUrl(item));
+  WWStorage.setAdPhone(id, trimmedPhone, {url: adData.getItemUrl(item)});
 
-  if (previousPhone && previousPhone !== phone) {
-    WWStorage.removePhoneAd(previousPhone, id);
-    // @TODO: Grave side effect.
-    if (WWStorage.getFavorites().includes(previousPhone)) {
-      WWStorage.toggleFavorite(previousPhone);
-      WWStorage.toggleFavorite(trimmedPhone, true);
-    }
+  if (
+    previousPhone
+    && previousPhone !== trimmedPhone
+    && previousPhoneHadOnlyThisAd
+    && WWStorage.getFavorites().includes(previousPhone)
+  ) {
+    WWStorage.toggleFavorite(previousPhone);
+    WWStorage.toggleFavorite(trimmedPhone, true);
   }
 
   if (WWStorage.hasAdNoPhone(id)) {
