@@ -72,7 +72,14 @@ const getPaymentMethods = (chain: DonationChain): Array<Choice<DonationPaymentMe
     {
       value: 'crypto-device',
       title: 'ATM Crypto',
-      description: 'Aparat de tranzacționare Crypto cu locație fizică. Taxe în jur de 10% + taxă de rețea.',
+      description: (
+        <>
+          Aparat de tranzacționare Crypto cu locație fizică. Plată cu cash. Fără verificare de identitate. Taxe în jur de 10% + taxă de rețea.{' '}
+          <a className={baseStyles.formChoiceLink} href="https://www.bitomat.com/ro/map" target="_blank" rel="noreferrer">
+            Vezi locații Bitomat.
+          </a>
+        </>
+      ),
       icon: <CryptoTerminalIcon/>,
     },
     {

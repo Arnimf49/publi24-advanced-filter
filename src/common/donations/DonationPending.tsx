@@ -5,7 +5,7 @@ import {InlineLoader} from '../components/InlineLoader/InlineLoader';
 import ErrorDisplay from '../components/ErrorDisplay/ErrorDisplay';
 import {IS_MOBILE_VIEW} from '../globals';
 import {utils} from '../utils';
-import {donationsClient, type DonationPaymentMethod} from './donationsClient';
+import {donationsClient, type DonationChain, type DonationPaymentMethod} from './donationsClient';
 import {donationErrors} from './donationErrors';
 import type {SavedDonationIntent} from './donationStorage';
 import {DonationQrImage, DonationQrModal} from './DonationQr';
@@ -18,11 +18,13 @@ type DonationPendingProps = {
 
 type ConfirmAction = 'cancel' | 'sent' | null;
 
+const CONFIRM_REVERT_MS = 8000;
+
 const PAYMENT_TABS: Array<{value: DonationPaymentMethod; label: string}> = [
   {value: 'rampnetwork', label: 'RampNetwork'},
   {value: 'revolut', label: 'Revolut'},
   {value: 'crypto-device', label: 'ATM Crypto'},
-  {value: 'other', label: 'Altul'},
+  {value: 'other', label: 'Fără instrucțiuni'},
 ];
 
 const CopyIcon = () => (
@@ -87,6 +89,39 @@ const RevolutInstructions: React.FC<{networkLabel: string}> = ({networkLabel}) =
   );
 };
 
+const AtmCryptoInstructions: React.FC<{chain: DonationChain}> = ({chain}) => {
+  const steps: React.ReactNode[] = [
+    <>Caută cel mai apropiat aparat Bitomat. <a className={styles.instructionLink} href="https://www.bitomat.com/ro/map" target="_blank" rel="noreferrer">Vezi hartă</a>.</>,
+  ];
+
+  if (!IS_MOBILE_VIEW) {
+    steps.push(<>Fă o poză la aceste instrucțiuni. Fă o altă poză pe care se vede clar codul QR de mai jos.</>);
+  }
+
+  steps.push(
+    <>Du-te la aparat.</>,
+    <>În partea de sus a ecranului Bitomat alege <span className={styles.inlineCode}>{chain === 'bitcoin' ? 'BTC (Bitcoin)' : 'SOL (Solana)'}</span>. {chain === 'solana' && <>Apasă pe săgeata din dreapta dacă nu se vede.</>}</>,
+    <>Apasă pe câmpul de adresă, pe partea dreaptă a ecranului, sub titlul de cumpărare.</>,
+    <>Pune codul QR de mai jos la aparat pentru scanare. {chain === 'bitcoin' && <>Câmpul de adresă trebuie să fie populat automat după această acțiune.</>}</>,
+  );
+
+  if (chain === 'solana') {
+    steps.push(<>După scanare aparatul este posibil să confirme moneda. Alege Solana. Nu USDC, USDT sau altele.</>);
+  }
+
+  steps.push(
+    <>Introdu cash cât dorești să donezi.</>,
+    <>Apasă trimitere sub câmpul de adresă.</>,
+    <>Păstrează bonul emis de aparat, în caz că sunt probleme.</>,
+  );
+
+  return (
+    <ol className={styles.instructions} data-wwid="donation-atm-instructions" data-chain={chain}>
+      {steps.map((step, index) => <li key={index}>{step}</li>)}
+    </ol>
+  );
+};
+
 const DonationPending: React.FC<DonationPendingProps> = ({
   saved,
   onCancelled,
@@ -96,6 +131,7 @@ const DonationPending: React.FC<DonationPendingProps> = ({
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
   const [isCancelling, setIsCancelling] = useState(false);
   const [isQrOpen, setIsQrOpen] = useState(false);
+  const [isMethodMenuOpen, setIsMethodMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const errorRef = useRef<HTMLDivElement>(null);
@@ -113,6 +149,15 @@ const DonationPending: React.FC<DonationPendingProps> = ({
 
     return () => cancelAnimationFrame(frame);
   }, [error]);
+
+  useEffect(() => {
+    if (!confirmAction) {
+      return;
+    }
+
+    const timer = setTimeout(() => setConfirmAction(null), CONFIRM_REVERT_MS);
+    return () => clearTimeout(timer);
+  }, [confirmAction]);
 
   const handleCopy = async () => {
     const success = await utils.copyToClipboard(intent.recipient);
@@ -151,7 +196,7 @@ const DonationPending: React.FC<DonationPendingProps> = ({
     onSent();
   };
 
-  const showInlineQr = !IS_MOBILE_VIEW;
+  const showInlineQr = !IS_MOBILE_VIEW || paymentMethod === 'crypto-device';
 
   return (
     <>
@@ -161,7 +206,7 @@ const DonationPending: React.FC<DonationPendingProps> = ({
         </p>
 
         <div className={styles.paymentTabs} role="tablist" aria-label="Metoda de plată">
-          {PAYMENT_TABS.map(tab => (
+          {(IS_MOBILE_VIEW ? PAYMENT_TABS.filter(tab => tab.value === paymentMethod) : PAYMENT_TABS).map(tab => (
             <button
               key={tab.value}
               type="button"
@@ -175,11 +220,45 @@ const DonationPending: React.FC<DonationPendingProps> = ({
               {tab.label}
             </button>
           ))}
+          {IS_MOBILE_VIEW && (
+            <button
+              type="button"
+              className={styles.paymentAltButton}
+              data-wwid="donation-payment-alt"
+              aria-expanded={isMethodMenuOpen}
+              onClick={() => setIsMethodMenuOpen(open => !open)}
+            >
+              Alt mod
+            </button>
+          )}
         </div>
+
+        {IS_MOBILE_VIEW && isMethodMenuOpen && (
+          <div className={styles.paymentTabMenu} role="tablist" aria-label="Alege metoda de plată">
+            {PAYMENT_TABS.filter(tab => tab.value !== paymentMethod).map(tab => (
+              <button
+                key={tab.value}
+                type="button"
+                role="tab"
+                aria-selected={false}
+                className={styles.paymentTab}
+                data-wwid="donation-payment-tab-option"
+                data-value={tab.value}
+                onClick={() => {
+                  setPaymentMethod(tab.value);
+                  setIsMethodMenuOpen(false);
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className={styles.pendingContent} data-wwid="donation-pending-instructions" data-method={paymentMethod}>
           {paymentMethod === 'rampnetwork' && <RampNetworkInstructions networkLabel={intent.chain === 'bitcoin' ? 'Bitcoin' : 'Solana'}/>}
           {paymentMethod === 'revolut' && <RevolutInstructions networkLabel={intent.chain === 'bitcoin' ? 'Bitcoin' : 'Solana'}/>}
+          {paymentMethod === 'crypto-device' && <AtmCryptoInstructions chain={intent.chain}/>}
 
           <div className={styles.addressBlock}>
             <label className={baseStyles.formLabel} htmlFor="donation-address">Adresa de donație</label>
