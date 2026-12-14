@@ -1,5 +1,6 @@
 import {expect, test} from "../helpers/fixture";
 import {utilsPubli} from "../helpers/utilsPubli";
+import {utilsGoogle} from "../helpers/utilsGoogle";
 import {ElementHandle, errors, Page} from "playwright-core";
 import {utils} from "../helpers/utils";
 
@@ -102,7 +103,7 @@ test('Should search for phone number and article id and show relevant results.',
         continue;
       }
 
-      await utilsPubli.resolveGooglePage(articleSearchButton, context, page);
+      await utilsGoogle.resolveGooglePage(articleSearchButton, context, page);
 
       try {
         await utils.waitForInnerTextNot(
@@ -159,7 +160,7 @@ test('Should be able to do manual search', async ({ page, context }, testInfo) =
   const pages: any[] = [];
   context.on('page', p => pages.push(p));
 
-  await utilsPubli.resolveGooglePage(articleSearchButton, context, page, false);
+  await utilsGoogle.resolveGooglePage(articleSearchButton, context, page, false);
 
   expect(pages.length).toBeGreaterThan(0);
   const searchPage: Page = pages[0];

@@ -1,5 +1,6 @@
 import {expect, test} from "../helpers/fixture";
 import {utilsPubli} from "../helpers/utilsPubli";
+import {utilsGoogle} from "../helpers/utilsGoogle";
 import {ElementHandle, Page} from "playwright-core";
 import {utils} from "../helpers/utils";
 import {cdpRoute} from "../helpers/cdpRoute";
@@ -126,7 +127,7 @@ test('Should search for images and show relevant results.', async ({ page, conte
 
     const articleImageSearchButton = await ad.$('[data-wwid="investigate_img"]');
     await articleImageSearchButton.isVisible();
-    await utilsPubli.resolveGooglePage(articleImageSearchButton, context, page);
+    await utilsGoogle.resolveLensPages(articleImageSearchButton, context, page);
 
     await utils.waitForInnerTextNot(
       page,
@@ -177,7 +178,7 @@ test('Should be able to search images on ads without phone.', async ({ page, con
   await (await ad.waitForSelector(`[data-wwid="no-phone-message"]`)).isVisible();
   expect(await ad.$(`[data-wwid="search-results"]`)).toBeNull();
 
-  await utilsPubli.resolveGooglePage(await ad.$('[data-wwid="investigate_img"]'), context, page);
+  await utilsGoogle.resolveLensPages(await ad.$('[data-wwid="investigate_img"]'), context, page);
 
   await utils.waitForInnerTextNot(
     page,
@@ -378,7 +379,7 @@ test('Should be able to do manual search', async ({ page, context }, testInfo) =
   const pages: any[] = [];
   context.on('page', p => pages.push(p));
 
-  await utilsPubli.resolveGooglePage(articleImageSearchButton, context, page, false);
+  await utilsGoogle.resolveLensPages(articleImageSearchButton, context, page, false);
 
   expect(pages.length).toBeGreaterThan(0);
   const searchPage: Page = pages[0];

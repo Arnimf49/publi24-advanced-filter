@@ -1,5 +1,6 @@
 import {test} from "../helpers/fixture";
 import {utilsPubli} from "../helpers/utilsPubli";
+import {utilsGoogle} from "../helpers/utilsGoogle";
 import {expect} from "../helpers/fixture";
 
 test('Should select default manual hide reason when enabled', async ({ page, context }) => {
@@ -54,7 +55,7 @@ test('Should set poze false as selected reason if unsafe image results are prese
 
     if (await ad.$('[data-wwid="investigate_img"]')) {
       await ad.scrollIntoViewIfNeeded();
-      await utilsPubli.resolveGooglePage(await ad.$('[data-wwid="investigate_img"]'), context, page);
+      await utilsGoogle.resolveLensPages(await ad.$('[data-wwid="investigate_img"]'), context, page);
       await page.waitForTimeout(4000);
 
       try {

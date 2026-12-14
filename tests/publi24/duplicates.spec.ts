@@ -122,11 +122,11 @@ test('Should paginate duplicate ads correctly.', async ({ page, context }) => {
   const modal = page.locator('[data-wwid="ads-modal"]');
   await expect(modal).toBeVisible();
 
-  await expect(modal.locator('[data-articleid]')).toHaveCount(15, { timeout: 60000 });
+  await expect(modal.locator('[data-articleid]')).toHaveCount(10, { timeout: 60000 });
 
   const loadMoreButton = modal.locator('[data-wwid="load-more"]');
   await expect(loadMoreButton).toBeVisible();
-  await expect(loadMoreButton).toHaveText('încarcă mai multe (+5)');
+  await expect(loadMoreButton).toHaveText('încarcă mai multe (+10)');
   await expect(modal.locator('[data-wwid="count"]')).toHaveText('20');
 
   await modal.evaluate((el: HTMLElement) => { el.scrollTop = el.scrollHeight; });

@@ -8,6 +8,7 @@ import AdPanelRoot from "../component/AdPanel/AdPanelRoot";
 import GlobalButtonsRoot from "../component/GlobalButtons/GlobalButtonsRoot";
 import TutorialOverlay from "../component/TutorialOverlay/TutorialOverlay";
 import {IS_MOBILE_VIEW} from "../../common/globals";
+import {BrowserError} from "../../common/page";
 import {misc} from "./misc";
 import AdsModalRoot from "../component/Common/Partials/AdsModal/AdsModalRoot";
 import ExclusionFilter from "../component/ExclusionFilter/ExclusionFilter";
@@ -58,6 +59,21 @@ function renderAdElement(item: HTMLElement, id: string, renderOptions?: RenderOp
 
 const DEFAULT_ANALYSIS_PRIORITY = 100;
 
+class AdAnalysisThrottledError extends Error {
+  readonly statusCode: number;
+
+  constructor(statusCode: number) {
+    super(`Ad analysis stopped because Publi24 returned ${statusCode}.`);
+    this.name = 'AdAnalysisThrottledError';
+    this.statusCode = statusCode;
+  }
+}
+
+function isThrottlingStatus(error: unknown): error is BrowserError {
+  const code = (error as BrowserError | undefined)?.code;
+  return code === 403 || code === 429;
+}
+
 interface InvestigationChain {
   promise: Promise<void>;
   timeout: number;
@@ -101,7 +117,19 @@ export const renderer = {
 
       chain.promise = chain.promise
         .then(() => adActions.investigateNumberAndSearch(item, id, false, analysisPriority))
-        .catch((error) => console.error(`Failed to investigate ad ${id}:`, error))
+        .catch((error) => {
+          if (error instanceof AdAnalysisThrottledError) {
+            throw error;
+          }
+
+          if (isThrottlingStatus(error)) {
+            const throttledError = new AdAnalysisThrottledError(error.code!);
+            console.error(throttledError.message);
+            throw throttledError;
+          }
+
+          console.error(`Failed to investigate ad ${id}:`, error);
+        })
         // Wait a bit to avoid triggering rate limits.
         .then(() => new Promise<void>(resolve => setTimeout(resolve, Math.min(2500, chain.timeout *= 1.3))));
     }

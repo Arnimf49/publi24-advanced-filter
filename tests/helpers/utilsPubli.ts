@@ -2,11 +2,9 @@ import {BrowserContext} from "@playwright/test";
 import fs from "node:fs";
 import {expect} from "./fixture";
 import {COOKIES_JSON, STORAGE_JSON} from "./utils";
-import {solve} from "recaptcha-solver";
 import {ElementHandle, Page} from "playwright-core";
 import {cdpRoute} from "./cdpRoute";
 
-const debugGooglePopups = true;
 let atLoad = 0;
 
 const getThrottleWait = () => process.env.CI === 'true' ? 2000 : 1000;
@@ -34,15 +32,6 @@ const reloadForAdAnalysis = async (page: Page, id: string) => {
   await page.waitForTimeout(500);
 
   return newArticle;
-};
-
-const getDebugPageUrl = (page: Page) => {
-  if (page.isClosed()) {
-    return '<closed>';
-  }
-
-  const url = new URL(page.url());
-  return `${url.origin}${url.pathname}`;
 };
 
 export const utilsPubli = {
@@ -181,85 +170,6 @@ export const utilsPubli = {
 
     utilsPubli.clearPopups(page);
     return response;
-  },
-
-  async resolveGooglePage(triggerButton: (ElementHandle | (() => Promise<ElementHandle>)), context: BrowserContext, page: Page, close: boolean = true) {
-    const attemptGoogleCaptchaSolve = async () => {
-      const secondaryPages: Page[] = [];
-
-      context.on('page', page => {
-        const pageId = secondaryPages.length + 1;
-        secondaryPages.push(page);
-
-        if (debugGooglePopups) {
-          console.info(`[google-popup:${pageId}] opened ${getDebugPageUrl(page)}`);
-          page.on('framenavigated', frame => {
-            if (frame === page.mainFrame()) {
-              console.info(`[google-popup:${pageId}] navigated ${getDebugPageUrl(page)}`);
-            }
-          });
-          page.on('close', () => {
-            console.info(`[google-popup:${pageId}] closed`);
-          });
-          page.on('response', response => {
-            const url = response.url();
-            if (url.includes('/userverify') || url.includes('/payload')) {
-              const type = url.includes('/userverify') ? 'userverify' : 'audio';
-              console.info(`[google-popup:${pageId}] ${type} response ${response.status()}`);
-            }
-          });
-        }
-      });
-
-      await (typeof triggerButton === 'function' ? await triggerButton() : triggerButton).click();
-      await page.waitForTimeout(4000);
-
-      for (let altPage of secondaryPages) {
-        if (altPage.isClosed()) {
-          continue;
-        }
-        if (altPage.url().startsWith("https://consent.google.com/ml?continue=")) {
-          throw new Error('Consent page on google!');
-        }
-        if (altPage.url().startsWith("https://www.google.com/sorry/index")) {
-          if (debugGooglePopups) {
-            console.info(`[google-popup:${secondaryPages.indexOf(altPage) + 1}] solver start ${getDebugPageUrl(altPage)}`);
-          }
-          try {
-            const solved = await solve(altPage, {
-              delay: process.env.CI ? 200 : 64,
-              wait: process.env.CI ? 7000 : 5000,
-            });
-            if (debugGooglePopups) {
-              console.info(`[google-popup:${secondaryPages.indexOf(altPage) + 1}] solver result=${solved} ${getDebugPageUrl(altPage)}`);
-            }
-          } catch (error) {
-            if (debugGooglePopups) {
-              console.error(`[google-popup:${secondaryPages.indexOf(altPage) + 1}] solver error closed=${altPage.isClosed()} ${getDebugPageUrl(altPage)}`, error);
-            }
-            throw error;
-          }
-        }
-        if (close) {
-          await altPage.waitForEvent('close')
-        }
-      }
-    }
-
-    const attemptGoogleSearchReplication = async () => {
-      await (typeof triggerButton === 'function' ? await triggerButton() : triggerButton).click();
-      await page.waitForTimeout(4000);
-    }
-
-    try {
-      await attemptGoogleCaptchaSolve();
-    } catch (error: any) {
-      if (error?.message?.includes('No Audio Found') || error?.message?.includes('No reCAPTCHA detected')) {
-        await attemptGoogleSearchReplication();
-      } else {
-        throw error;
-      }
-    }
   },
 
   // Service Worker requests are not interceptable via context.route, so stub the worker's fetch instead.

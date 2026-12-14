@@ -1,5 +1,6 @@
 import {expect, test} from "../helpers/fixture";
 import {utilsPubli} from "../helpers/utilsPubli";
+import {utilsGoogle} from "../helpers/utilsGoogle";
 import {utils} from "../helpers/utils";
 
 test('Should open images slider and display all images.', async ({ page, context }) => {
@@ -52,7 +53,7 @@ test('Should search images from slider.', async ({ page, context }, testInfo) =>
   await utilsPubli.open(context, page);
   const firstAd =  await utilsPubli.findFirstAdWithImageSearch(page);
 
-  await utilsPubli.resolveGooglePage(async () => {
+  await utilsGoogle.resolveLensPages(async () => {
     await (await firstAd.$('[class="art-img"]')).click()
     return page.waitForSelector('[data-wwid="images-slider"] [data-wwid="analyze-images"]', {state: 'visible'})
   }, context , page);

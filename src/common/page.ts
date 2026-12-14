@@ -127,7 +127,12 @@ async function executeRequest(type: string, item: QueueItem) {
       const statusText = pageResponse.statusText || HTTP_STATUS_TEXT[pageResponse.status] || 'Unknown';
       const error = new Error(`Failed to load ${item.url}: ${pageResponse.status} ${statusText}`) as BrowserError;
       error.code = pageResponse.status;
-      if (pageResponse.status >= 400 && pageResponse.status < 500 && pageResponse.status !== 429) {
+      if (
+        pageResponse.status >= 400
+        && pageResponse.status < 500
+        && pageResponse.status !== 403
+        && pageResponse.status !== 429
+      ) {
         PAGE_TYPE[type].CACHE[item.url] = error;
       }
       item.reject(error);

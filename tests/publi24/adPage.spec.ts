@@ -1,5 +1,6 @@
 import {expect, test} from "../helpers/fixture";
 import {utilsPubli} from "../helpers/utilsPubli";
+import {utilsGoogle} from "../helpers/utilsGoogle";
 import {ElementHandle} from "playwright-core";
 import {utils} from "../helpers/utils";
 
@@ -30,7 +31,7 @@ test('Should have panel functionalities on ad page.', async ({context, page}, te
   await expect(page.locator('[data-wwid="fav-toggle"]')).toHaveAttribute('title', 'Adaugă la favorite');
 
   // Related search test.
-  await utilsPubli.resolveGooglePage(await page.$('[data-wwid="investigate"]'), context, page);
+  await utilsGoogle.resolveGooglePage(await page.$('[data-wwid="investigate"]'), context, page);
   await utils.waitForInnerTextNot(page,
     `[data-articleid] [data-wwid="search-results"]`,
     'nerulat'
@@ -39,7 +40,7 @@ test('Should have panel functionalities on ad page.', async ({context, page}, te
   await page.waitForTimeout(5000);
 
   // Image search test.
-  await utilsPubli.resolveGooglePage(await page.$('[data-wwid="investigate_img"]'), context, page);
+  await utilsGoogle.resolveLensPages(await page.$('[data-wwid="investigate_img"]'), context, page);
   await utils.waitForInnerTextNot(page,
     `[data-articleid] [data-wwid="image-results"]`,
     'nerulat'

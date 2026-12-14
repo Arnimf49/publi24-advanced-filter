@@ -2,6 +2,7 @@ import {PUBLI24_COOKIES_JSON, PUBLI24_STORAGE_JSON, NIMFOMANE_STORAGE_JSON, util
 import fs from "node:fs";
 import path from "node:path";
 import {utilsPubli} from "./utilsPubli";
+import {utilsGoogle} from "./utilsGoogle";
 import {utilsNimfomane} from "./utilsNimfomane";
 import dotenv from 'dotenv';
 
@@ -66,7 +67,7 @@ async function setupPubli24Once() {
       : await utilsPubli.findFirstAdWithImageSearch(page);
 
     if (!process.env.MANUAL_PRIME) {
-      await utilsPubli.resolveGooglePage(await article.waitForSelector('[data-wwid="investigate_img"]'), context, page);
+      await utilsGoogle.resolveLensPages(await article.waitForSelector('[data-wwid="investigate_img"]'), context, page);
     } else {
       // manual
       await article.waitForSelector('[data-wwid="investigate_img"]');

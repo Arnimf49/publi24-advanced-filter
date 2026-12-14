@@ -98,7 +98,7 @@ test('Should paginate inspector escorte ads correctly.', async ({ page, context 
   await expect(sourceBanner).toContainText('Sursă: inspector-escorte.com');
   await expect(sourceBanner.locator('a')).toHaveAttribute('href', `https://inspector-escorte.com/phone/${phone}`);
 
-  await expect(modal.locator('[data-articleid]')).toHaveCount(15, { timeout: 60000 });
+  await expect(modal.locator('[data-articleid]')).toHaveCount(10, { timeout: 60000 });
   const replicaAd = modal.locator('[data-ww-replica-ad]').first();
   await expect(replicaAd).toHaveAttribute('data-ww-seen-time', /^\d+$/);
   const replicaId = (await replicaAd.getAttribute('data-articleid'))!;
@@ -107,7 +107,7 @@ test('Should paginate inspector escorte ads correctly.', async ({ page, context 
 
   const loadMoreButton = modal.locator('[data-wwid="load-more"]');
   await expect(loadMoreButton).toBeVisible();
-  await expect(loadMoreButton).toHaveText('încarcă mai multe (+5)');
+  await expect(loadMoreButton).toHaveText('încarcă mai multe (+10)');
   await expect(modal.locator('[data-wwid="count"]')).toHaveText('20');
 
   await modal.evaluate((el: HTMLElement) => { el.scrollTop = el.scrollHeight; });
