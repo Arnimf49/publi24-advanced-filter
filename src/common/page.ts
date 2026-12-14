@@ -18,9 +18,9 @@ export interface LoadOptions {
 }
 
 const DEFAULT_CONFIG: TypeConfig = {
-  throttleAfter: 20,
-  cooldown: 11000,
-  delayBetween: 150,
+  throttleAfter: 10,
+  cooldown: 12000,
+  delayBetween: 300,
 };
 
 const CONFIG_OVERRIDES: Record<string, TypeConfig> = {
@@ -167,6 +167,10 @@ async function runQueue(type: string, config: TypeConfig) {
 }
 
 export const page = {
+  getDefaultThrottleAfter(): number {
+    return DEFAULT_CONFIG.throttleAfter;
+  },
+
   async load(url: string, options?: LoadOptions): Promise<Document> {
     const priority = options?.priority ?? 100;
     const json = options?.json || undefined;

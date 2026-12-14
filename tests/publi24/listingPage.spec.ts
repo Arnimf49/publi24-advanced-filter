@@ -18,7 +18,7 @@ test('Should set lastSeen on listing page.', async ({context, page}) => {
   const lastPageHref = await lastPageButton.getAttribute('href');
   expect(lastPageHref).toBeTruthy();
 
-  await page.goto(lastPageHref!);
+  await utilsPubli.goto(page, lastPageHref!);
   await page.waitForTimeout(700);
 
   const lastPageFirstAdId = await page.locator('[data-articleid]').first().getAttribute('data-articleid');

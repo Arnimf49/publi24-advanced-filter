@@ -18,7 +18,7 @@ test('Should cleanup stale ad storage on startup.', async ({ page, context }) =>
     }));
   });
 
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   await page.waitForTimeout(700);
 
   const storageState = await page.evaluate(() => {
@@ -55,7 +55,7 @@ test('Should remove orphaned phone ad references while keeping live phone data.'
     }));
   });
 
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   await page.waitForTimeout(700);
 
   const storageState = await page.evaluate(() => {
@@ -86,7 +86,7 @@ test('Should cleanup orphaned phone storage when all its ads go stale.', async (
     }));
   });
 
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   await page.waitForTimeout(700);
 
   const storageState = await page.evaluate(() => {
@@ -116,7 +116,7 @@ test('Should keep favorited phone in favorites list even when orphaned.', async 
     localStorage.setItem('ww:favs', JSON.stringify(['0700000003']));
   });
 
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   await page.waitForTimeout(700);
 
   const storageState = await page.evaluate(() => {
@@ -144,7 +144,7 @@ test('Should remove an oversized ad during the one-month retention pass.', async
     }));
   });
 
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   await page.waitForTimeout(700);
 
   const adItem = await page.evaluate(() => localStorage.getItem('ww2:OVERSIZED_RECENT_AD'));
@@ -168,7 +168,7 @@ test('Should stop cleanup after removing an oversized seven-month-old ad.', asyn
     }));
   });
 
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   await page.waitForTimeout(700);
 
   const storageState = await page.evaluate(() => {
@@ -213,7 +213,7 @@ test('Should remove phone ad references that point to another phone during migra
     }));
   });
 
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   await page.waitForTimeout(700);
 
   const storageState = await page.evaluate(() => {

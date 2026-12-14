@@ -197,7 +197,7 @@ test('Should show "date șterse, caută din nou" when phone search results are c
     }));
   }, adId);
 
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   await page.waitForTimeout(500);
 
   const adAfterReload = await page.$(`[data-articleid="${adId}"]`);

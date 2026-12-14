@@ -11,6 +11,7 @@ import PhoneAndTagsRoot from "../../Common/Partials/PhoneAndTags/PhoneAndTagsRoo
 import {renderer} from "../../../core/renderer";
 import {IS_MOBILE_VIEW} from "../../../../common/globals";
 import {Ad} from "./Ad";
+import {page} from "../../../../common/page";
 
 type FavoritesModalRootProps = {
   onClose: () => void;
@@ -22,12 +23,16 @@ const registerAds = (context: HTMLElement, showDuplicates: boolean) => {
 
 const FavoritesModalRoot: React.FC<FavoritesModalRootProps> = ({ onClose }) => {
   const [favoritesData, setFavoritesData] = useState<FavoritesData | null>(null);
+  const [loadingProgress, setLoadingProgress] = useState(0);
 
   const fetchData = useCallback(async (loading: boolean = true) => {
     if (loading) {
       setFavoritesData(null);
+      setLoadingProgress(0);
     }
-    const data = await adData.loadFavoritesData();
+    const data = await adData.loadFavoritesData((completed, total) => {
+      setLoadingProgress(total > 0 ? completed / total : 1);
+    });
     setFavoritesData(data);
   }, []);
 
@@ -71,7 +76,10 @@ const FavoritesModalRoot: React.FC<FavoritesModalRootProps> = ({ onClose }) => {
   ), []);
 
   if (favoritesData === null) {
-    return <GlobalLoader message={'La 15+ de favorite durează mai mult să încarce favoritele, din cauza limitarilor de la Publi24.'} />;
+    return <GlobalLoader
+      progress={loadingProgress}
+      message={`La ${page.getDefaultThrottleAfter()}+ de favorite durează mai mult să încarce, din cauza limitarilor de la Publi24.`}
+    />;
   }
 
   return (
@@ -82,6 +90,7 @@ const FavoritesModalRoot: React.FC<FavoritesModalRootProps> = ({ onClose }) => {
       inLocationAds={favoritesData.inLocation}
       notInLocationAds={favoritesData.notInLocation}
       noAdsItems={favoritesData.noAds}
+      errors={favoritesData.errors}
       onCleanup={cleanUpUrl}
       isDark={misc.getPubliTheme() === 'dark'}
       topContent={<Ad />}

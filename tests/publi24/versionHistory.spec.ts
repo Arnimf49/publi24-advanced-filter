@@ -22,7 +22,7 @@ test('Should add animations for new version.', async ({ page, context }) => {
   await page.evaluate(() => {
     localStorage.setItem('ww:version-seen', '1');
   });
-  await page.reload();
+  await utilsPubli.throttleReload(page);
 
   await expect(menuButton).toHaveAttribute('data-wwanimating', 'true');
 

@@ -60,7 +60,7 @@ test('Should re-open on reload', async ({ page, context }) => {
   await (await ad.$('[data-wwid="duplicates"]')).click();
   await expect(page.locator('[data-wwid="ads-modal"]')).toBeVisible();
 
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   await expect(page.locator('[data-wwid="ads-modal"]')).toBeVisible();
 })
 
@@ -75,7 +75,7 @@ test('Should re-open ads on reload when opened from favorites', async ({ page, c
   await page.locator('[data-wwid="favorites-modal"] [data-wwid="duplicates"]').click();
   await expect(page.locator('[data-wwid="ads-modal"]')).toBeVisible();
 
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   await expect(page.locator('[data-wwid="ads-modal"]')).toBeVisible();
 })
 
@@ -113,7 +113,7 @@ test('Should paginate duplicate ads correctly.', async ({ page, context }) => {
 
   expect((await utilsPubli.getPhoneAds(page, phone)).length).toBe(20);
 
-  await page.goto(adUrl);
+  await utilsPubli.goto(page, adUrl);
   await page.waitForTimeout(1500);
 
   await page.locator('[data-wwid="duplicates"]').click();

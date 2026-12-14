@@ -8,6 +8,7 @@ import {inspectorEscorteApi, InspectorAd} from '../../../core/inspectorEscorteAp
 import AdsList from '../../Common/Partials/AdList/AdsList';
 import {renderer} from '../../../core/renderer';
 import {IS_MOBILE_VIEW} from '../../../../common/globals';
+import type {LoadErrorGroup} from '../../Common/LoadErrors/LoadErrors';
 
 const PAGE_SIZE = 15;
 const MODAL_PRIORITY = 200;
@@ -19,7 +20,7 @@ type PhoneSearchRootProps = {
 const DEBOUNCE_DELAY = 1500;
 
 const PhoneSearchModalRoot: React.FC<PhoneSearchRootProps> = ({ onClose }) => {
-  const [listState, setListState] = useState<{ads: AdData[], breaks: number[], errors: string[]} | null>(null);
+  const [listState, setListState] = useState<{ads: AdData[], breaks: number[], errorGroups: LoadErrorGroup[]} | null>(null);
   const [searchedPhone, setSearchedPhone] = useState<string | null>(null);
   const [source, setSource] = useState<'inspector-escorte' | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(false);
@@ -65,7 +66,7 @@ const PhoneSearchModalRoot: React.FC<PhoneSearchRootProps> = ({ onClose }) => {
         return {
           ads: [...prevAds, ...result.ads],
           breaks: [...(prev?.breaks ?? []), prevAds.length],
-          errors: [...(prev?.errors ?? []), ...result.errors],
+          errorGroups: [...(prev?.errorGroups ?? []), {position: prevAds.length, errors: result.errors}],
         };
       });
     } finally {
@@ -87,9 +88,9 @@ const PhoneSearchModalRoot: React.FC<PhoneSearchRootProps> = ({ onClose }) => {
           (uuid: string) => WWStorage.removePhoneAd(phoneToSearch, uuid),
           MODAL_PRIORITY,
         );
-        setListState({ads: items, breaks: [], errors});
+        setListState({ads: items, breaks: [], errorGroups: [{position: 0, errors}]});
       } else {
-        setListState({ads: [], breaks: [], errors: []});
+        setListState({ads: [], breaks: [], errorGroups: []});
       }
     } finally {
       setIsLoading(false);
@@ -111,7 +112,7 @@ const PhoneSearchModalRoot: React.FC<PhoneSearchRootProps> = ({ onClose }) => {
         pendingInspectorAdsRef.current = allInspectorAds.slice(PAGE_SIZE);
         const firstBatch = allInspectorAds.slice(0, PAGE_SIZE);
         const {ads: items, errors} = await adData.loadInInspectorAdsData(firstBatch, phoneToSearch, undefined, MODAL_PRIORITY);
-        setListState({ads: items, breaks: [], errors});
+        setListState({ads: items, breaks: [], errorGroups: [{position: 0, errors}]});
 
         return;
       }
@@ -121,7 +122,7 @@ const PhoneSearchModalRoot: React.FC<PhoneSearchRootProps> = ({ onClose }) => {
     } catch (error) {
       console.error('Failed to search phone ads.', error);
       setSource(undefined);
-      setListState({ads: [], breaks: [], errors: []});
+      setListState({ads: [], breaks: [], errorGroups: []});
     } finally {
       setIsLoading(false);
     }
@@ -147,7 +148,7 @@ const PhoneSearchModalRoot: React.FC<PhoneSearchRootProps> = ({ onClose }) => {
         if (cleanedPhone) {
           performSearch(cleanedPhone);
         } else {
-          setListState({ads: [], breaks: [], errors: []});
+          setListState({ads: [], breaks: [], errorGroups: []});
         }
       }, DEBOUNCE_DELAY);
     }
@@ -169,10 +170,11 @@ const PhoneSearchModalRoot: React.FC<PhoneSearchRootProps> = ({ onClose }) => {
     }
   }, [listState]);
 
-  const renderAds = useCallback((ads: AdData[], sectionBreaks?: number[]) => (
+  const renderAds = useCallback((ads: AdData[], sectionBreaks?: number[], errorGroups?: LoadErrorGroup[]) => (
     <AdsList
       adsData={ads}
       sectionBreaks={sectionBreaks}
+      errorGroups={errorGroups}
       isMobile={IS_MOBILE_VIEW}
       onRegister={registerAds}
     />
@@ -183,7 +185,7 @@ const PhoneSearchModalRoot: React.FC<PhoneSearchRootProps> = ({ onClose }) => {
       {...({ source, sourcePhone: source === 'inspector-escorte' ? searchedPhone : undefined } as any)}
       close={onClose}
       adsData={listState?.ads ?? null}
-      errors={listState?.errors}
+      errorGroups={listState?.errorGroups}
       title={<><PhoneIcon fill={misc.getPubliTheme() === 'dark' ? '#bfbfbf' : '#fff'}/> Anunțuri</>}
       onInputChange={handleInputChange}
       totalCount={totalCountRef.current || undefined}

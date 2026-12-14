@@ -2,6 +2,7 @@ import {expect, test} from "../helpers/fixture";
 import {utilsPubli} from "../helpers/utilsPubli";
 import {ElementHandle, Page} from "playwright-core";
 import {utils} from "../helpers/utils";
+import {cdpRoute} from "../helpers/cdpRoute";
 
 const GOOGLE_GOTO_ACTIVE = true;
 
@@ -166,7 +167,7 @@ test('Should be able to search images on ads without phone.', async ({ page, con
   const id = await ad.getAttribute('data-articleid');
   const url = await(await ad.$('[class="article-title"] a')).getAttribute('href');
 
-  await utils.modifyRouteBody(page, url, ($) => {
+  await cdpRoute.modifyBody(page, url, ($) => {
     $('[id="EncryptedPhone"]').remove()
   });
 
@@ -200,7 +201,7 @@ test('Should show "date șterse, caută din nou" when image search results are c
     }));
   }, adId);
 
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   await page.waitForTimeout(500);
 
   const adAfterReload = await page.$(`[data-articleid="${adId}"]`);
@@ -276,7 +277,7 @@ test('Should analyse and display relevant data on publi24 results', async ({ pag
   expect(adId).toBeTruthy();
   expect(adUrl).toBeTruthy();
 
-  await page.goto('https://www.publi24.ro/anunturi/matrimoniale/escorte/brasov/brasov/');
+  await utilsPubli.goto(page, 'https://www.publi24.ro/anunturi/matrimoniale/escorte/brasov/brasov/');
   await page.waitForSelector('[data-articleid] .article-title a');
 
   const otherLocationAdUrls = await page.$$eval(
@@ -291,7 +292,7 @@ test('Should analyse and display relevant data on publi24 results', async ({ pag
   const listingUrlAradWithQuery = `${listingUrlArad}?q=test`;
   const missingAdUrl = 'https://www.publi24.ro/anunturi/matrimoniale/escorte/cluj/cluj-napoca/anunt/test-missing-ad/doesnotexist1337.html';
 
-  await page.goto(adUrl!);
+  await utilsPubli.goto(page, adUrl!);
   await page.waitForSelector('[data-wwid="investigate_img"]');
   utilsPubli.clearPopups(page);
 

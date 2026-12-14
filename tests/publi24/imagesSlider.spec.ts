@@ -36,7 +36,7 @@ test('Should toggle visibility from slider.', async ({ page, context }) => {
   await (await firstAd.$(':text("temporar")')).click();
   await utilsPubli.assertAdHidden(firstAd);
 
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   await page.waitForTimeout(1000);
 
   firstAd =  await page.$(`[data-articleid="${firstAdId}"]`);

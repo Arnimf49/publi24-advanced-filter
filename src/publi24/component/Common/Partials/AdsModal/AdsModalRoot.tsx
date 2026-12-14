@@ -9,8 +9,9 @@ import AdsList from "../AdList/AdsList";
 import {renderer} from "../../../../core/renderer";
 import {IS_MOBILE_VIEW} from "../../../../../common/globals";
 import {hostPermissions} from "../../../../core/hostPermissions";
+import type {LoadErrorGroup} from "../../LoadErrors/LoadErrors";
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 10;
 const MODAL_PRIORITY = 200;
 
 type AdsModalRootProps = {
@@ -26,7 +27,8 @@ const AdsModalRoot: React.FC<AdsModalRootProps> = ({
   source,
   inspectorAds,
 }) => {
-  const [listState, setListState] = useState<{ads: AdData[], breaks: number[], errors: string[]} | null>(null);
+  const [listState, setListState] = useState<{ads: AdData[], breaks: number[], errorGroups: LoadErrorGroup[]} | null>(null);
+  const [loadingProgress, setLoadingProgress] = useState(0);
   const [removedNow, setRemovedNow] = useState(0);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const pendingUuidsRef = useRef<AdUuid[]>([]);
@@ -73,7 +75,7 @@ const AdsModalRoot: React.FC<AdsModalRootProps> = ({
         return {
           ads: [...prevAds, ...result.ads],
           breaks: [...(prev?.breaks ?? []), prevAds.length],
-          errors: [...(prev?.errors ?? []), ...result.errors],
+          errorGroups: [...(prev?.errorGroups ?? []), {position: prevAds.length, errors: result.errors}],
         };
       });
     } finally {
@@ -83,6 +85,7 @@ const AdsModalRoot: React.FC<AdsModalRootProps> = ({
 
   useEffect(() => {
     const load = async () => {
+      setLoadingProgress(0);
       const localAds = WWStorage.getPhoneAds(phone);
 
       if (source === 'inspector-escorte') {
@@ -96,9 +99,22 @@ const AdsModalRoot: React.FC<AdsModalRootProps> = ({
         pendingInspectorAdsRef.current = mergedSources.inspectorAds.slice(firstInspectorBatch.length);
         pendingUuidsRef.current = mergedSources.localOnlyAds.slice(firstLocalBatch.length);
 
+        const totalToLoad = firstInspectorBatch.length + firstLocalBatch.length;
+        let inspectorCompleted = 0;
+        let localCompleted = 0;
+        const updateProgress = () => {
+          setLoadingProgress(totalToLoad > 0 ? (inspectorCompleted + localCompleted) / totalToLoad : 1);
+        };
+
         const [inspectorResult, localResult] = await Promise.all([
-          adData.loadInInspectorAdsData(firstInspectorBatch, phone, clean, MODAL_PRIORITY),
-          adData.loadInAdsData(firstLocalBatch, clean, MODAL_PRIORITY),
+          adData.loadInInspectorAdsData(firstInspectorBatch, phone, clean, MODAL_PRIORITY, (completed) => {
+            inspectorCompleted = completed;
+            updateProgress();
+          }),
+          adData.loadInAdsData(firstLocalBatch, clean, MODAL_PRIORITY, (completed) => {
+            localCompleted = completed;
+            updateProgress();
+          }),
         ]);
         const localSectionBreak = inspectorResult.ads.length > 0 && localResult.ads.length > 0
           ? [inspectorResult.ads.length]
@@ -106,7 +122,7 @@ const AdsModalRoot: React.FC<AdsModalRootProps> = ({
         setListState({
           ads: [...inspectorResult.ads, ...localResult.ads],
           breaks: localSectionBreak,
-          errors: [...inspectorResult.errors, ...localResult.errors],
+          errorGroups: [{position: 0, errors: [...inspectorResult.errors, ...localResult.errors]}],
         });
       } else {
         pendingInspectorAdsRef.current = [];
@@ -114,8 +130,10 @@ const AdsModalRoot: React.FC<AdsModalRootProps> = ({
 
         totalCountRef.current = localAds.length;
         const firstBatch = localAds.slice(0, PAGE_SIZE);
-        const {ads: items, errors} = await adData.loadInAdsData(firstBatch, clean, MODAL_PRIORITY);
-        setListState({ads: items, breaks: [], errors});
+        const {ads: items, errors} = await adData.loadInAdsData(firstBatch, clean, MODAL_PRIORITY, (completed, total) => {
+          setLoadingProgress(total > 0 ? completed / total : 1);
+        });
+        setListState({ads: items, breaks: [], errorGroups: [{position: 0, errors}]});
       }
     };
 
@@ -140,24 +158,25 @@ const AdsModalRoot: React.FC<AdsModalRootProps> = ({
     }
   }, [listState]);
 
-  const renderAds = useCallback((ads: AdData[], sectionBreaks?: number[]) => (
+  const renderAds = useCallback((ads: AdData[], sectionBreaks?: number[], errorGroups?: LoadErrorGroup[]) => (
     <AdsList
       adsData={ads}
       sectionBreaks={sectionBreaks}
+      errorGroups={errorGroups}
       isMobile={IS_MOBILE_VIEW}
       onRegister={registerAds}
     />
   ), [registerAds]);
 
   if (listState === null) {
-    return <GlobalLoader message={"La 15+ de anunțuri durează mai mult sa încarce, din cauză la limitari de Publi24."}/>;
+    return <GlobalLoader progress={loadingProgress}/>;
   }
 
   return (
     <AdsModal
       phone={phone}
       adsData={listState.ads}
-      errors={listState.errors}
+      errorGroups={listState.errorGroups}
       removed={removedNow}
       close={close}
       onCleanup={cleanupUrl}
@@ -168,6 +187,7 @@ const AdsModalRoot: React.FC<AdsModalRootProps> = ({
       onLoadMore={loadNextPage}
       sectionBreaks={listState.breaks}
       renderAds={renderAds}
+      pageSize={PAGE_SIZE}
       showInspectorPermissionWarning={showInspectorPermissionWarning}
     />
   );

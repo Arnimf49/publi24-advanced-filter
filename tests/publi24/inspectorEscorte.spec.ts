@@ -84,7 +84,7 @@ test('Should paginate inspector escorte ads correctly.', async ({ page, context 
     return route.fulfill({ status: 200, body: JSON.stringify({data: []}), contentType: 'application/json' });
   });
 
-  await page.goto(adUrl);
+  await utilsPubli.goto(page, adUrl);
   await page.waitForTimeout(1500);
 
   await page.locator('[data-wwid="duplicates"]').click();
@@ -174,6 +174,7 @@ test('Should show error display when inspector-escorte ad fails to load', async 
   await expect(modal.locator('[data-articleid]').first()).toBeVisible({ timeout: 60000 });
 
   const errorDisplay = modal.locator('[data-wwid="load-error"]').filter({hasText: failedAdUrl});
+  await modal.locator('[data-wwid="load-errors-toggle"]').click();
   await expect(errorDisplay).toBeVisible();
   await expect(errorDisplay).toContainText('Eroare la încărcarea anunțului de la inspector-escorte');
   await expect(errorDisplay).toContainText(failedAdUrl);
@@ -222,7 +223,7 @@ test('Should merge unique local duplicates into inspector escorte results', asyn
     });
   });
 
-  await page.goto(adUrl);
+  await utilsPubli.goto(page, adUrl);
 
   const adAfterReload = page.locator(`[data-articleid="${adId}"]`);
   await adAfterReload.locator('[data-wwid="duplicates-container"] img[src*="inspector-escorte"]').waitFor();

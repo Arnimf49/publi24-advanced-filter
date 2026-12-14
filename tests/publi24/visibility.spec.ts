@@ -12,7 +12,7 @@ test('Should hide without a reason.', async ({ page, context }) => {
   await hideButton.click();
   await utilsPubli.assertAdHidden(firstAd);
 
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   const ad =  await page.$(`[data-articleid="${adId}"]`);
   await utilsPubli.assertAdHidden(ad);
 })
@@ -31,7 +31,7 @@ test('Should hide and then show.', async ({ page, context }) => {
   await utilsPubli.assertAdHidden(firstAd, {hidden: false});
 
   await (await firstAd.$('[data-wwid="toggle-hidden"]')).click();
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   const ad =  await page.$(`[data-articleid="${adId}"]`);
   await (await ad.$('[data-wwid="toggle-hidden"]')).click();
   await utilsPubli.assertAdHidden(ad, {hidden: false});
@@ -135,7 +135,7 @@ test('Should close hide reason modal with close button without changing visibili
   await utilsPubli.assertAdHidden(firstAd);
   expect(await firstAd.$('[data-wwid="hide-reason-selection"]')).toBeNull();
 
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   const ad =  await page.$(`[data-articleid="${adId}"]`);
   await utilsPubli.assertAdHidden(ad);
 })
@@ -201,7 +201,7 @@ test('Should toggle ad deduplication and see only newest ad.', async ({ page, co
     await expect(page.locator(`[data-articleid="${adId}"]`)).toBeHidden();
   }
 
-  await page.goto(firstAdUrl);
+  await utilsPubli.goto(page, firstAdUrl);
   await page.waitForTimeout(1500);
   await expect(page.locator(`[data-articleid="${firstAdId}"]`)).toBeVisible();
 })

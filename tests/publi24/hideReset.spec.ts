@@ -42,7 +42,7 @@ test('Should reset manual hide after expiry.', async ({ page, context }) => {
   await assertResetTimeIsSet(page, phone, 90);
 
   await utilsPubli.setPhoneStorageProp(page, phone, 'hideResetAt', Date.now() - 5000);
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   ad =  await utilsPubli.selectAd(page, adId);
   await utilsPubli.assertAdHidden(ad, {hidden: false});
 });
@@ -68,7 +68,7 @@ test('Should reset auto-hide after expiry.', async ({ page, context }) => {
 
   await utilsPubli.setAdStorageProp(page, adId, 'hideResetAt', Date.now() - 5000);
 
-  await page.reload();
+  await utilsPubli.throttleReload(page);
 
   ad =  await utilsPubli.selectAd(page, adId);
   await utilsPubli.assertAdHidden(ad, {hidden: false});
@@ -93,7 +93,7 @@ test('Should reset but reapply auto-hide after expiry when content still matches
   await utilsPubli.forceAdNewAnalyze(page, adId);
 
   await Promise.all([
-    page.reload(),
+    utilsPubli.throttleReload(page),
     page.waitForResponse(response => response.url() === url),
   ]);
 
@@ -122,12 +122,12 @@ test('Should handle temporar hide with reset verification.', async ({ page, cont
   const phone = await utilsPubli.getPhoneByArticleId(page, adId);
   await assertResetTimeIsSet(page, phone, 15);
 
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   let hiddenAd = await page.$(`[data-articleid="${adId}"]`);
   await utilsPubli.assertAdHidden(hiddenAd);
 
   await utilsPubli.setPhoneStorageProp(page, phone, 'hideResetAt', Date.now() - 5000);
-  await page.reload();
+  await utilsPubli.throttleReload(page);
 
   hiddenAd = await page.$(`[data-articleid="${adId}"]`);
   await utilsPubli.assertAdHidden(hiddenAd, {hidden: false});

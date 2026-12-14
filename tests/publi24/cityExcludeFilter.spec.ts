@@ -10,7 +10,7 @@ const exclusionButton = (page: Parameters<typeof utilsPubli.open>[1]) => (
 
 test('Can exclude cities and report the selected and removed counts.', async ({page, context}) => {
   await utilsPubli.open(context, page, {clearStorage: true, location: 'cluj/'});
-  await page.goto(COUNTY_LISTING);
+  await utilsPubli.goto(page, COUNTY_LISTING);
 
   const button = exclusionButton(page);
   await button.waitFor();
@@ -41,7 +41,7 @@ test('Does not show for an unselected county or a selected city.', async ({page,
   await utilsPubli.open(context, page, {clearStorage: true, location: ''});
   await expect(page.locator('[data-wwid^="exclusion-filter-"]')).toHaveCount(0);
 
-  await page.goto('https://www.publi24.ro/anunturi/matrimoniale/escorte/cluj/cluj-napoca/');
+  await utilsPubli.goto(page, 'https://www.publi24.ro/anunturi/matrimoniale/escorte/cluj/cluj-napoca/');
   await page.waitForTimeout(700);
   await expect(page.locator('[data-wwid^="exclusion-filter-"]')).toHaveCount(0);
 });
@@ -52,7 +52,7 @@ test('Cleans exclusions when changing county.', async ({page, context}) => {
     localStorage.setItem('ww:excluded-cities', JSON.stringify(['Cluj-Napoca', 'Floresti']));
   });
 
-  await page.goto('https://www.publi24.ro/anunturi/matrimoniale/escorte/brasov/');
+  await utilsPubli.goto(page, 'https://www.publi24.ro/anunturi/matrimoniale/escorte/brasov/');
   await page.waitForTimeout(900);
 
   await expect.poll(async () => page.evaluate(() => (

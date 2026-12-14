@@ -2,6 +2,7 @@ import React, {useEffect, useRef} from 'react';
 import styles from './AdsList.module.scss';
 import type {AdData} from "../../../../core/adData";
 import {misc} from "../../../../core/misc";
+import LoadErrors, {LoadErrorGroup} from '../../LoadErrors/LoadErrors';
 
 const NO_IMAGE_LIGHT = 'https://s3.publi24.ro/vertical-ro-f646bd5a/no_img.gif';
 const NO_IMAGE_DARK = 'https://s3.publi24.ro/vertical-ro-f646bd5a/no_img.png';
@@ -12,6 +13,7 @@ type AdsListProps = {
   emptyText?: string;
   showDuplicates?: boolean;
   sectionBreaks?: number[];
+  errorGroups?: LoadErrorGroup[];
   onRegister?: (context: HTMLElement, showDuplicates: boolean) => void;
 };
 
@@ -60,9 +62,11 @@ const AdsList: React.FC<AdsListProps> = ({
   emptyText = 'Niciun anunț găsit pentru acest număr.',
   showDuplicates = false,
   sectionBreaks = [],
+  errorGroups = [],
   onRegister,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
+  const groupsWithErrors = errorGroups.filter(group => group.errors.length > 0);
 
   const handleItemClick = (url: string) => {
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -72,9 +76,19 @@ const AdsList: React.FC<AdsListProps> = ({
     if (ref.current && onRegister) {
       onRegister(ref.current, showDuplicates);
     }
-  }, [adsData, onRegister, showDuplicates]);
+  }, [adsData, errorGroups, onRegister, showDuplicates]);
 
   if (!adsData || adsData.length === 0) {
+    if (groupsWithErrors.length > 0) {
+      return (
+        <div ref={ref}>
+          {groupsWithErrors.map((group, index) => (
+            <LoadErrors key={index} errors={group.errors} />
+          ))}
+        </div>
+      );
+    }
+
     return <p className={styles.emptyMessage}>{emptyText}</p>;
   }
 
@@ -87,6 +101,9 @@ const AdsList: React.FC<AdsListProps> = ({
           {sectionBreaks.includes(index) && (
             <hr className={styles.sectionSeparator} />
           )}
+          {groupsWithErrors.filter(group => group.position === index).map((group, groupIndex) => (
+            <LoadErrors key={`errors-${groupIndex}`} errors={group.errors} />
+          ))}
           <div
             className={`${styles.articleItem} article-item`}
             data-articleid={item.id}
@@ -179,6 +196,9 @@ const AdsList: React.FC<AdsListProps> = ({
           </div>
           </div>
         </React.Fragment>
+      ))}
+      {groupsWithErrors.filter(group => group.position >= adsData.length).map((group, groupIndex) => (
+        <LoadErrors key={`errors-end-${groupIndex}`} errors={group.errors} />
       ))}
     </div>
   );

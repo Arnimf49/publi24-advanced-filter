@@ -17,7 +17,7 @@ const testLeafState = async (page: Page, context: BrowserContext, daysAgo: numbe
     window.localStorage.setItem(`ww2:phone:${args.phone}`, JSON.stringify(data));
   }, { phone, firstSeen });
 
-  await page.reload();
+  await utilsPubli.throttleReload(page);
 
   const reloadedAd = await page.waitForSelector(`[data-articleid="${adId}"]`);
   const leafButton = await reloadedAd.waitForSelector('[data-wwid="leaf-button"]');

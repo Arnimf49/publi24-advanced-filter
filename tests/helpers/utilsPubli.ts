@@ -1,11 +1,40 @@
 import {BrowserContext} from "@playwright/test";
 import fs from "node:fs";
 import {expect} from "./fixture";
-import {COOKIES_JSON, STORAGE_JSON, utils} from "./utils";
+import {COOKIES_JSON, STORAGE_JSON} from "./utils";
 import {solve} from "recaptcha-solver";
 import {ElementHandle, Page} from "playwright-core";
+import {cdpRoute} from "./cdpRoute";
 
 const debugGooglePopups = true;
+let atLoad = 0;
+
+const getThrottleWait = () => process.env.CI === 'true' ? 2000 : 1000;
+
+const popupClearIntervals = new WeakMap<Page, ReturnType<typeof setInterval>>();
+const popupClearPages = new WeakSet<Page>();
+
+const stopPopupClearing = (page: Page) => {
+  const interval = popupClearIntervals.get(page);
+  if (interval) {
+    clearInterval(interval);
+    popupClearIntervals.delete(page);
+  }
+};
+
+const reloadForAdAnalysis = async (page: Page, id: string) => {
+  await utilsPubli.forceAdNewAnalyze(page, id);
+
+  const analysisStartedAt = Date.now();
+  await page.waitForTimeout(2500);
+  await utilsPubli.throttleReload(page);
+
+  const newArticle = await utilsPubli.selectAd(page, id);
+  await utilsPubli.waitForAdAnalysis(page, id, analysisStartedAt);
+  await page.waitForTimeout(500);
+
+  return newArticle;
+};
 
 const getDebugPageUrl = (page: Page) => {
   if (page.isClosed()) {
@@ -18,7 +47,9 @@ const getDebugPageUrl = (page: Page) => {
 
 export const utilsPubli = {
   clearPopups(page: Page) {
-    setInterval(async () => {
+    stopPopupClearing(page);
+
+    const interval = setInterval(async () => {
       try {
         const consent = await page.$('[class="qc-cmp2-summary-buttons"] [mode="primary"]');
         if (consent) {
@@ -44,6 +75,15 @@ export const utilsPubli = {
         // noop
       }
     }, 1000);
+
+    popupClearIntervals.set(page, interval);
+    if (!popupClearPages.has(page)) {
+      popupClearPages.add(page);
+      page.once('close', () => {
+        stopPopupClearing(page);
+        popupClearPages.delete(page);
+      });
+    }
   },
 
   async open(
@@ -82,14 +122,65 @@ export const utilsPubli = {
     }, {config, localStorageData})
 
     if (config.clearStorage) {
-      await page.goto('https://www.publi24.ro/');
+      await utilsPubli.goto(page, 'https://www.publi24.ro/');
       await page.evaluate(() => localStorage.clear());
     }
 
-    await page.goto(`https://www.publi24.ro/anunturi/matrimoniale/escorte/${config.location ?? 'cluj/cluj-napoca/'}${config.page ? '/?pag=' + config.page : ''}`);
+    await utilsPubli.goto(page, `https://www.publi24.ro/anunturi/matrimoniale/escorte/${config.location ?? 'cluj/cluj-napoca/'}${config.page ? '/?pag=' + config.page : ''}`);
     await page.waitForTimeout(700);
 
     utilsPubli.clearPopups(page);
+  },
+
+  async throttleNavigation<T>(page: Page, callback: () => Promise<T>): Promise<T> {
+    stopPopupClearing(page);
+
+    if (atLoad !== 0 && !process.env.PROXY_SERVERS) {
+      await page.goto('about:blank');
+      await page.waitForTimeout(getThrottleWait());
+    }
+    ++atLoad;
+
+    return await callback();
+  },
+
+  async goto(page: Page, url: string) {
+    let response = await utilsPubli.throttleNavigation(page, () => page.goto(url));
+
+    if (response?.status() === 404) {
+      response = await utilsPubli.throttleReload(page);
+    }
+
+    expect(response?.status()).toEqual(200);
+    utilsPubli.clearPopups(page);
+    return response;
+  },
+
+  async throttleReload(page: Page) {
+    const url = page.url();
+    stopPopupClearing(page);
+
+    if (!process.env.PROXY_SERVERS) {
+      await page.goto('about:blank');
+      await page.waitForTimeout(getThrottleWait());
+    }
+
+    let response: Awaited<ReturnType<Page['goto']>> = null;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        response = await page.goto(url);
+        break;
+      } catch (error) {
+        const isAborted = error instanceof Error && error.message.includes('ERR_ABORTED');
+        if (!isAborted || attempt >= 1) {
+          throw error;
+        }
+        await page.waitForTimeout(500);
+      }
+    }
+
+    utilsPubli.clearPopups(page);
+    return response;
   },
 
   async resolveGooglePage(triggerButton: (ElementHandle | (() => Promise<ElementHandle>)), context: BrowserContext, page: Page, close: boolean = true) {
@@ -239,7 +330,7 @@ export const utilsPubli = {
       } else {
         url.searchParams.set('pag', pageNum.toString());
       }
-      await page.goto(url.toString());
+      await utilsPubli.goto(page, url.toString());
       await page.waitForTimeout(2000);
     };
 
@@ -464,10 +555,10 @@ export const utilsPubli = {
   },
 
   async mockAdContentResponse(page: Page, url: string, {title, description, delay}: {title: string, description: string, delay?: number}) {
-    await utils.modifyRouteBody(page, url, ($) => {
+    await cdpRoute.modifyBody(page, url, ($) => {
       $('.detail-title h1').text(title);
       $('.article-description').text(description);
-    }, delay)
+    }, delay);
   },
 
   async waitForAdAnalysis(page: Page, id: string, since: number = Date.now(), timeout: number = 30000): Promise<void> {
@@ -491,20 +582,32 @@ export const utilsPubli = {
     );
   },
 
+  async waitForAllAdsAnalysis(page: Page, timeout: number = 120000): Promise<void> {
+    const ids = await page.$$eval('[data-articleid]', elements =>
+      elements.map(element => element.getAttribute('data-articleid') || '')
+    );
+    const uniqueIds = [...new Set(ids.filter(Boolean))];
+
+    await Promise.all(uniqueIds.map(async id => {
+      try {
+        await utilsPubli.waitForAdAnalysis(page, id, 0, timeout);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        throw new Error(`Failed waiting for analysis of ad ${id}: ${message}`);
+      }
+    }));
+  },
+
   async mockAdContent(page: Page, article: ElementHandle, title: string, description: string) {
     const id = await article.getAttribute('data-articleid');
     const url = await (await article.$('.article-title a')).getAttribute('href');
 
-    await utilsPubli.mockAdContentResponse(page, url, { title, description });
-    await utilsPubli.forceAdNewAnalyze(page, id);
+    await cdpRoute.modifyBody(page, url, ($) => {
+      $('.detail-title h1').text(title);
+      $('.article-description').text(description);
+    });
 
-    const analysisStartedAt = Date.now();
-    await page.reload();
-    const newArticle = await utilsPubli.selectAd(page, id);
-    await utilsPubli.waitForAdAnalysis(page, id, analysisStartedAt);
-    await page.waitForTimeout(500);
-
-    return newArticle;
+    return await reloadForAdAnalysis(page, id);
   },
 
   async getPhoneAds(page: Page, phone: string): Promise<string[]> {

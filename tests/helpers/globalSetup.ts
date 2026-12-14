@@ -73,6 +73,11 @@ async function setupPubli24Once() {
       await page.pause();
     }
 
+    if (!new URL(page.url()).searchParams.has('pag')) {
+      console.log('[global-setup:publi24] Waiting for all page 1 ads to be analyzed...');
+      await utilsPubli.waitForAllAdsAnalysis(page);
+    }
+
     const localStorageData = await utils.getLocalStorageData(page);
 
     fs.mkdirSync(path.dirname(PUBLI24_STORAGE_JSON), { recursive: true });

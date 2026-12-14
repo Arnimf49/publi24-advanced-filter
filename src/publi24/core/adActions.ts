@@ -6,6 +6,7 @@ import {AutoHideCriterias, WWStorage} from "./storage";
 import {IS_MOBILE_VIEW, IS_PROMOTER, IS_SAFARI_IOS} from "../../common/globals";
 import {AUTO_HIDE_CRITERIA} from "./hideReasons";
 import {utils} from "../../common/utils";
+import {BrowserError} from "../../common/page";
 import {WWMemoryStorage} from "./memoryStorage";
 import {publi24ImageAnalysis} from "./publi24ImageAnalysis";
 import {textParser, type AdContentTuple} from "./textParser";
@@ -52,7 +53,9 @@ async function acquirePhoneNumber(item: Element, id: string, priority: number): 
         })
       });
       if (!response.ok) {
-        throw new Error(`Phone number image fetch failed: ${response.status}`);
+        const error = new Error(`Phone number image fetch failed: ${response.status}`) as BrowserError;
+        error.code = response.status;
+        throw error;
       }
       const phoneNumberImgBase64 = await response.text();
       phone = await misc.readNumbersFromBase64Png(phoneNumberImgBase64);
@@ -224,7 +227,7 @@ async function searchPhoneResults(id: string, phoneNumber: string, item: HTMLEle
       setTimeout(() => windowRef.location = `${searchUrl}&br=orion`, 400);
     }
   } catch (error) {
-    WWMemoryStorage.setAdAnalyzeError(id, "Eroare căutare rezultate telefon: " + utils.formatError(error));
+    WWMemoryStorage.setAdAnalyzeError(id, "Eroare căutare rezultate telefon: " + misc.formatError(error));
     throw error;
   }
 }
@@ -322,7 +325,7 @@ export const adActions = {
 
       WWStorage.setAnalyzedTime(id, Date.now());
     } catch (error) {
-      WWMemoryStorage.setAdAnalyzeError(id, 'Eroare analiză anunț: ' + utils.formatError(error));
+      WWMemoryStorage.setAdAnalyzeError(id, 'Eroare analiză anunț: ' + misc.formatError(error));
       throw error;
     }
 
@@ -406,7 +409,7 @@ export const adActions = {
           }
         }, 300);
       } catch (error) {
-        WWMemoryStorage.setImageSearchError(id, "Eroare la cautare rezultate imagine: " + utils.formatError(error));
+        WWMemoryStorage.setImageSearchError(id, "Eroare la cautare rezultate imagine: " + misc.formatError(error));
         WWMemoryStorage.setImageSearchLoading(id, false);
         if (this) (this as HTMLButtonElement).disabled = false;
         throw error;

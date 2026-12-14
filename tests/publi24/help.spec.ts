@@ -68,7 +68,7 @@ test('Should display tutorial correctly when ads are hidden.', async ({context, 
   await page.evaluate(() => {
     localStorage.setItem('ww:focus_mode', 'true');
   });
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   await page.waitForTimeout(400);
 
   for (const ad of await page.$$('[data-articleid]')) {

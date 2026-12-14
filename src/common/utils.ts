@@ -305,12 +305,6 @@ export const utils = {
   },
 
   formatError(error: any): string {
-    const browserError = error as { code?: number; message?: string };
-
-    if (browserError.code && [503, 429].includes(browserError.code)) {
-      return "publi24 a limitat cererile, așteaptă un pic și reincarcă pagina";
-    }
-
     const stackLine = (error?.stack?.split('\n')[1] || '')
       .replace('at ', '')
       .replace(/(?:chrome|moz)-extension:\/\/[^/]+/gi, 'ext:/')

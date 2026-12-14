@@ -1,6 +1,6 @@
 import {expect, test} from "../helpers/fixture";
 import {utilsPubli} from "../helpers/utilsPubli";
-import {utils} from "../helpers/utils";
+import {cdpRoute} from "../helpers/cdpRoute";
 
 test('Should show age, height, weight and bmi from description.', async ({ page, context }) => {
   await utilsPubli.open(context, page, {loadStorage: false});
@@ -59,14 +59,14 @@ test('Should show age, height, weight variation between ads of same phone number
     window.localStorage.removeItem(`ww2:${secondAdId}`)
   }, {firstAdId, secondAdId});
 
-  await page.goto(firstAdOnPage);
+  await utilsPubli.goto(page, firstAdOnPage);
   await utilsPubli.selectAd(page, firstAdId);
   await expect(page.locator(`[data-articleid="${firstAdId}"] [data-wwid="age"]`)).toHaveText('23ani', {timeout: 27000});
   await expect(page.locator(`[data-articleid="${firstAdId}"] [data-wwid="height"]`)).toHaveText('155cm', {timeout: 27000});
   await expect(page.locator(`[data-articleid="${firstAdId}"] [data-wwid="weight"]`)).toHaveText('58kg', {timeout: 27000});
 
   if (firstAdOnPage !== secondAdOnPage) {
-    await page.goto(secondAdOnPage);
+    await utilsPubli.goto(page, secondAdOnPage);
   }
   await utilsPubli.selectAd(page, secondAdId);
   await expect(page.locator(`[data-articleid="${secondAdId}"] [data-wwid="age"]`)).toHaveText('24ani', {timeout: 27000});
@@ -100,7 +100,7 @@ test('Should fallback on age, height and weight from phone.', async ({ page, con
     window.localStorage.removeItem(`ww2:${secondAdId}`)
   }, {firstAdId, secondAdId});
 
-  await page.goto(firstAdOnPage);
+  await utilsPubli.goto(page, firstAdOnPage);
   await utilsPubli.selectAd(page, firstAdId);
   await page.locator(`[data-articleid="${firstAdId}"] [data-wwid="phone-number"]`).waitFor({timeout: 25000});
   await expect(page.locator(`[data-articleid="${firstAdId}"] [data-wwid="age"]`)).toHaveText('23ani');
@@ -108,7 +108,7 @@ test('Should fallback on age, height and weight from phone.', async ({ page, con
   await expect(page.locator(`[data-articleid="${firstAdId}"] [data-wwid="weight"]`)).toHaveText('58kg');
 
   if (firstAdOnPage !== secondAdOnPage) {
-    await page.goto(secondAdOnPage);
+    await utilsPubli.goto(page, secondAdOnPage);
   }
   await utilsPubli.selectAd(page, secondAdId);
   await page.locator(`[data-articleid="${secondAdId}"] [data-wwid="phone-number"]`).waitFor({timeout: 15000});
@@ -134,7 +134,7 @@ test('Should re-analyze after 15 days.', async ({ page, context }) => {
     window.localStorage.setItem(`ww2:${innerId.toUpperCase()}`, JSON.stringify(data));
   }, id);
   await utilsPubli.mockAdContentResponse(page, url, {title: 'Hai sa ne vedem, 44 de ani', description: 'Matter not.'});
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   await page.waitForTimeout(5000);
   ad =  await utilsPubli.selectAd(page, id);
   expect(await (await ad.waitForSelector('[data-wwid="age"]')).innerText()).toEqual('23ani');
@@ -152,7 +152,7 @@ test('Should fallback to phone number parsed from description when standard sour
 
   const description = 'buna! suna ma (07 cinci patru noua 51 noua 8 noua) pentru o programare';
 
-  await utils.modifyRouteBody(page, url, ($) => {
+  await cdpRoute.modifyBody(page, url, ($) => {
     $('.detail-title h1, [itemprop="name"]').text('Anunt test telefon in descriere');
     $('.article-description, [itemprop="description"]').text(description);
     $('#EncryptedPhone').remove();
@@ -166,7 +166,7 @@ test('Should fallback to phone number parsed from description when standard sour
   await utilsPubli.forceAdNewAnalyze(page, id, ['phone']);
 
   const analysisStartedAt = Date.now();
-  await page.goto(url);
+  await utilsPubli.goto(page, url);
 
   const adLocator = page.locator(`[data-articleid="${id}"]`);
   await expect(adLocator).toBeAttached({timeout: 15000});

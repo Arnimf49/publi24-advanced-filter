@@ -4,12 +4,13 @@ import styles from './ErrorDisplay.module.scss';
 interface ErrorDisplayProps {
   errorMessage: string;
   dataWwId?: string;
+  hideIcon?: boolean;
 }
 
-const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ errorMessage, dataWwId }) => {
+const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ errorMessage, dataWwId, hideIcon = false }) => {
   return (
     <div className={styles.errorContainer} data-wwid={dataWwId}>
-      <div className={styles.errorIcon}>!</div>
+      {!hideIcon && <div className={styles.errorIcon}>!</div>}
       <span className={styles.errorText}>{errorMessage}</span>
     </div>
   );

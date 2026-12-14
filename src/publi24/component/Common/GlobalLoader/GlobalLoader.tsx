@@ -1,13 +1,14 @@
 import React, {useEffect} from 'react';
 import styles from './GlobalLoader.module.scss';
 import {createPortal} from "react-dom";
-import {Loader} from "../../../../common/components/Loader/Loader";
+import {ProgressLoader} from "../../../../common/components/ProgressLoader/ProgressLoader";
 
 type GlobalLoaderProps = {
   message?: string;
+  progress: number;
 };
 
-const GlobalLoader: React.FC<GlobalLoaderProps> = ({ message }) => {
+const GlobalLoader: React.FC<GlobalLoaderProps> = ({ message, progress }) => {
   useEffect(() => {
     document.body.style.overflow = 'hidden';
     return () => {
@@ -25,14 +26,14 @@ const GlobalLoader: React.FC<GlobalLoaderProps> = ({ message }) => {
         aria-busy="true"
       >
         <div className={styles.backdrop}></div>
-        <div className={styles.fadeInWrapper}>
-          <Loader classes={styles.loaderAnimation}/>
+        <div className={styles.content}>
+          <ProgressLoader progress={progress} size={44}/>
+          {message && (
+            <div className={styles.loaderMessage} data-wwid="ww-loader-message">
+              {message}
+            </div>
+          )}
         </div>
-        {message && (
-          <div className={styles.loaderMessage} data-wwid="ww-loader-message">
-            {message}
-          </div>
-        )}
       </div>, document.body)}
     </>
   );

@@ -1,4 +1,5 @@
 import {browserApi} from "../../common/globals";
+import {utils} from "../../common/utils";
 
 declare const Jimp: any;
 declare const Tesseract: any;
@@ -65,6 +66,16 @@ export const misc = {
         rej(error);
       }
     });
+  },
+
+  formatError(error: any): string {
+    const browserError = error as { code?: number; message?: string };
+
+    if (browserError.code && [403, 429].includes(browserError.code)) {
+      return `publi24 a limitat cererile, așteaptă un pic și reincarcă pagina (${browserError.code})`;
+    }
+
+    return utils.formatError(error);
   },
 
   getPubliTheme(): 'dark' | 'light' {

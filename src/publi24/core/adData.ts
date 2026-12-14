@@ -34,6 +34,7 @@ export interface FavoritesData {
   inLocation: AdData[];
   notInLocation: AdData[];
   noAds: string[];
+  errors: string[];
 }
 
 const NOT_FOUND = Symbol('not_found');
@@ -333,7 +334,12 @@ export const adData = {
     return page.load(url, {priority});
   },
 
-  async loadInAdsData(adUuids: AdUuid[], clean?: (failedId: string) => void, priority?: number): Promise<AdLoadResult> {
+  async loadInAdsData(
+    adUuids: AdUuid[],
+    clean?: (failedId: string) => void,
+    priority?: number,
+    onProgress?: (completed: number, total: number) => void,
+  ): Promise<AdLoadResult> {
     let locationParts: string[] = [];
     let isBucharestSelection = false;
     let selectedBucharestSector: number | null = null;
@@ -355,8 +361,11 @@ export const adData = {
     }
 
     const errors: string[] = [];
+    const total = adUuids.length;
+    let completed = 0;
+    onProgress?.(0, total);
 
-    const itemDataPromises = adUuids.map(async (adUuid): Promise<AdData | null> => {
+    const itemDataPromises = adUuids.map((adUuid) => (async (): Promise<AdData | null> => {
       const {id, url} = adUuid;
       let itemPage: Document;
 
@@ -421,7 +430,10 @@ export const adData = {
         console.error(`Failed processing ad data for ${id} after load:`, processingError);
         return null;
       }
-    });
+    })().finally(() => {
+      completed++;
+      onProgress?.(completed, total);
+    }));
 
     const resolvedItemData = await Promise.all(itemDataPromises);
 
@@ -441,8 +453,18 @@ export const adData = {
     phone: string,
     clean?: (failedId: string) => void,
     priority?: number,
+    onProgress?: (completed: number, total: number) => void,
   ): Promise<AdLoadResult> {
-    const results = await Promise.all(inspectorAds.map((ad) => loadInspectorEscorteAd(phone, ad, priority ?? 100)));
+    const total = inspectorAds.length;
+    let completed = 0;
+    onProgress?.(0, total);
+
+    const results = await Promise.all(inspectorAds.map((ad) =>
+      loadInspectorEscorteAd(phone, ad, priority ?? 100).finally(() => {
+        completed++;
+        onProgress?.(completed, total);
+      })
+    ));
 
     if (clean) {
       const notFoundCount = results.filter((r) => r === NOT_FOUND).length;
@@ -502,7 +524,7 @@ export const adData = {
   },
 
 
-  async loadInFirstAvailableAd(uuids: AdUuid[], phone: string, requirePhone: boolean = false): Promise<AdData | null> {
+  async loadInFirstAvailableAd(uuids: AdUuid[], phone: string, requirePhone: boolean = false, errors: string[] = []): Promise<AdData | null> {
     if (!uuids || uuids.length === 0) {
       return null;
     }
@@ -513,43 +535,59 @@ export const adData = {
     // This is to prevent showing in case of favorites ads without phone number.
     // As in this case it cannot be removed from favorites.
     if (requirePhone && WWStorage.hasAdNoPhone(currentUuid.id)) {
-      return adData.loadInFirstAvailableAd(uuids, phone);
+      return adData.loadInFirstAvailableAd(uuids, phone, requirePhone, errors);
     }
 
     const itemDataArray = await adData.loadInAdsData(
       [currentUuid],
       (failedUuid) => WWStorage.removePhoneAd(phone, failedUuid)
     );
+    errors.push(...itemDataArray.errors);
 
     if (!itemDataArray.ads || itemDataArray.ads.length === 0) {
-      return adData.loadInFirstAvailableAd(uuids, phone);
+      return adData.loadInFirstAvailableAd(uuids, phone, requirePhone, errors);
     }
 
     return itemDataArray.ads[0];
   },
 
-  async loadFavoritesData(): Promise<FavoritesData> {
+  async loadFavoritesData(onProgress?: (completed: number, total: number) => void): Promise<FavoritesData> {
     const phones = WWStorage.getFavorites();
+    const total = phones.length;
+    let completed = 0;
+    onProgress?.(0, total);
     const data: FavoritesData = {
       inLocation: [],
       notInLocation: [],
       noAds: [],
+      errors: [],
     };
 
     let promises: Promise<void>[] = [];
 
     for (let phone of phones) {
-      promises.push(adData.loadInFirstAvailableAd(WWStorage.getPhoneAds(phone), phone, true).then((item) => {
-        if (item) {
-          if (item.isLocationDifferent) {
-            data.notInLocation.push(item);
-          } else {
-            data.inLocation.push(item);
+      promises.push((async () => {
+        try {
+          const errors: string[] = [];
+          const item = await adData.loadInFirstAvailableAd(WWStorage.getPhoneAds(phone), phone, true, errors);
+          if (errors.length > 0) {
+            data.errors.push(...errors);
           }
-        } else {
-          data.noAds.push(phone);
+
+          if (item) {
+            if (item.isLocationDifferent) {
+              data.notInLocation.push(item);
+            } else {
+              data.inLocation.push(item);
+            }
+          } else if (errors.length === 0) {
+            data.noAds.push(phone);
+          }
+        } finally {
+          completed++;
+          onProgress?.(completed, total);
         }
-      }));
+      })());
     }
 
     await Promise.all(promises);

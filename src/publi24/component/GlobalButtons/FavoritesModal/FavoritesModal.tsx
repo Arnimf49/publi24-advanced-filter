@@ -5,6 +5,7 @@ import styles from './FavoritesModal.module.scss';
 import type {AdData} from "../../../core/adData";
 import {StarIcon} from "../../../../common/components/Icons/StarIcon";
 import {RemoveIcon} from "../../Common/Icons/RemoveIcon";
+import LoadErrors from "../../Common/LoadErrors/LoadErrors";
 
 type FavoritesModalProps = {
   onClose: () => void;
@@ -13,6 +14,7 @@ type FavoritesModalProps = {
   inLocationAds: AdData[];
   notInLocationAds: AdData[];
   noAdsItems: string[];
+  errors?: string[];
   onCleanup?: () => void;
   isDark: boolean;
   topContent?: React.ReactNode;
@@ -28,6 +30,7 @@ const FavoritesModal: React.FC<FavoritesModalProps> = ({
   inLocationAds = [],
   notInLocationAds = [],
   noAdsItems = [],
+  errors = [],
   onCleanup,
   isDark,
   topContent,
@@ -41,7 +44,8 @@ const FavoritesModal: React.FC<FavoritesModalProps> = ({
 
   const activeCount = inLocationAds.length + notInLocationAds.length;
   const inactiveCount = noAdsItems.length;
-  const isEmpty = activeCount === 0 && inactiveCount === 0;
+  const isEmpty = activeCount === 0 && inactiveCount === 0 && errors.length === 0;
+  const showToggleButtons = activeCount > 0 || inactiveCount > 0;
   const isActiveEmpty = activeCount === 0;
   const isInactiveEmpty = inactiveCount === 0;
 
@@ -81,7 +85,7 @@ const FavoritesModal: React.FC<FavoritesModalProps> = ({
         color={isDark ? 'rgb(101 44 62)' : '#b34c4c'}
       >
         {topContent}
-        {!isEmpty && (
+        {showToggleButtons && (
           <div className={styles.toggleButtons}>
             <button
               type="button"
@@ -108,10 +112,15 @@ const FavoritesModal: React.FC<FavoritesModalProps> = ({
           </p>
         ) : activeTab === 'active' ? (
           <>
+            {errors.length > 0 && (
+              <LoadErrors errors={errors} />
+            )}
             {isActiveEmpty ? (
-              <p className={styles.emptyMessage}>
-                Nu ai anunțuri active favorite. Apasă pe butonul cu steluța pe anunț ca să le adaugi aici.
-              </p>
+              errors.length === 0 && (
+                <p className={styles.emptyMessage}>
+                  Nu ai anunțuri active favorite. Apasă pe butonul cu steluța pe anunț ca să le adaugi aici.
+                </p>
+              )
             ) : (
               <>
                 {inLocationAds.length > 0 && (

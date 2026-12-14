@@ -3,8 +3,8 @@ import GeneralModal from '../../../../../common/components/Modal/GeneralModal';
 import modalStyles from '../../../../../common/components/Modal/ContentModal.module.scss';
 import styles from './AdsModal.module.scss';
 import type {AdData} from "../../../../core/adData";
-import ErrorDisplay from "../../ErrorDisplay/ErrorDisplay";
 import MissingPermissionsMessage from "../MissingPermissions/MissingPermissionsMessage";
+import type {LoadErrorGroup} from "../../LoadErrors/LoadErrors";
 
 type AdsModalProps = {
   close: () => void;
@@ -16,15 +16,16 @@ type AdsModalProps = {
   onCleanup?: () => void;
   source?: 'inspector-escorte';
   sourcePhone?: string;
-  errors?: string[];
+  errorGroups?: LoadErrorGroup[];
   totalCount?: number;
   hasMore?: boolean;
   isLoadingMore?: boolean;
   isLoading?: boolean;
   onLoadMore?: () => void;
   sectionBreaks?: number[];
-  renderAds: (adsData: AdData[], sectionBreaks?: number[]) => React.ReactNode;
+  renderAds: (adsData: AdData[], sectionBreaks?: number[], errorGroups?: LoadErrorGroup[]) => React.ReactNode;
   inline?: boolean;
+  pageSize?: number;
   showInspectorPermissionWarning?: boolean;
 };
 
@@ -66,7 +67,7 @@ const AdsModal: React.FC<AdsModalProps> = ({
   onCleanup,
   source,
   sourcePhone,
-  errors,
+  errorGroups,
   totalCount,
   hasMore,
   isLoadingMore,
@@ -75,6 +76,7 @@ const AdsModal: React.FC<AdsModalProps> = ({
   sectionBreaks,
   renderAds,
   inline = false,
+  pageSize = 15,
   showInspectorPermissionWarning = false,
 }) => {
   const removedCount = removed ?? 0;
@@ -82,7 +84,7 @@ const AdsModal: React.FC<AdsModalProps> = ({
     ? totalCount - removedCount
     : (adsData ? adsData.length : null);
   const nextChunk = (!isLoading && hasMore && adsData && totalCount)
-    ? Math.min(15, totalCount - removedCount - adsData.length)
+    ? Math.min(pageSize, totalCount - removedCount - adsData.length)
     : 0;
   const loadingDots = useLoadingDots(isLoading);
 
@@ -135,10 +137,7 @@ const AdsModal: React.FC<AdsModalProps> = ({
       )}
 
       <div className={styles.contentContainer} data-wwid="content">
-        {adsData && renderAds(adsData, sectionBreaks)}
-        {errors && errors.length > 0 && errors.map((error, index) => (
-          <ErrorDisplay key={index} errorMessage={error} dataWwId="load-error" />
-        ))}
+        {adsData && renderAds(adsData, sectionBreaks, errorGroups)}
         {!isLoading && (hasMore || isLoadingMore) && (
           <div className={styles.loadMoreContainer}>
             <button

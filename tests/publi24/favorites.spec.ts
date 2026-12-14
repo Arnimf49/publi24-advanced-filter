@@ -1,6 +1,7 @@
 import {expect, test} from "../helpers/fixture";
 import {utilsPubli} from "../helpers/utilsPubli";
 import {BrowserContext, ElementHandle, Page} from "playwright-core";
+import {cdpRoute} from "../helpers/cdpRoute";
 
 const UPDATED_PHONE = '0726627723';
 const BLANK_PHONE_IMAGE = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -31,7 +32,7 @@ async function openFavoritePhoneChangeModal(
 
   await utilsPubli.setPhoneStorageProp(page, phone, 'ads', phoneAds);
   await utilsPubli.blockAllAdLoadsExceptPhone(page, phone);
-  await page.reload();
+  await utilsPubli.throttleReload(page);
 
   await page.locator('[data-wwid="favs-button"]').click();
 
@@ -194,7 +195,7 @@ test('Should show favorites with no loading ads.', async ({ page, context }) => 
     window.localStorage.setItem('ww2:phone:076666655', data);
     window.localStorage.setItem('ww2:phone:076666654', data);
   });
-  await page.reload();
+  await utilsPubli.throttleReload(page);
 
   await page.locator('[data-wwid="favs-button"]').click();
   await expect(page.locator('[data-wwid="favorites-modal"]')).toBeVisible();
@@ -215,7 +216,7 @@ test('Should show favorites with no loading ads.', async ({ page, context }) => 
   expect(await page.$$('[data-wwid="favorites-modal"] [data-wwid="height"]'))
     .toHaveLength(2);
 
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   await page.waitForTimeout(200);
   expect(await page.locator('[data-wwid="favs-button"]').innerText()).toEqual('Favorite 0+2');
 })
@@ -229,7 +230,7 @@ test('Should be able to remove favorite without available ads.', async ({ page, 
     });
     window.localStorage.setItem('ww2:phone:076666654', data);
   });
-  await page.reload();
+  await utilsPubli.throttleReload(page);
 
   await page.locator('[data-wwid="favs-button"]').click();
   await expect(page.locator('[data-wwid="favorites-modal"]')).toBeVisible();
@@ -300,7 +301,7 @@ test('Should optimize phone ads and display newest for favorite.', async ({ page
 
   await (await ad.$('[data-wwid="fav-toggle"]')).click();
   await utilsPubli.blockAllAdLoadsExceptPhone(page, phone);
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   await awaitOptimization();
   await page.locator('[data-wwid="favs-button"]').click();
   const adId = await (await page.waitForSelector('[data-wwid="favorites-modal"] [data-articleid]')).getAttribute('data-articleid');
@@ -314,7 +315,7 @@ test('Should optimize phone ads and display newest for favorite.', async ({ page
 
   await page.locator('[data-wwid="close"]').click();
   await page.waitForTimeout(100);
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   const adCount = +await (await page.waitForSelector(`[data-articleid="${adId}"] [data-wwid="duplicates-count"]`)).innerText();
   await awaitOptimization(adCount * 5000);
   await page.locator('[data-wwid="favs-button"]').click();
@@ -408,7 +409,7 @@ test('Should show new ad when previous was inactive but new appeared.', async ({
   await page.evaluate((innerPhone) => {
     window.localStorage.setItem(`ww2:phone:${innerPhone}`, JSON.stringify({}));
   }, phone);
-  await page.goto(url + '?pag=10');
+  await utilsPubli.goto(page, url + '?pag=10');
   await page.locator('[data-wwid="favs-button"]').click();
   await page.waitForTimeout(100);
   await page.locator('[data-wwid="toggle-inactive"]').click();
@@ -417,7 +418,7 @@ test('Should show new ad when previous was inactive but new appeared.', async ({
 
   await page.locator('[data-wwid="close"]').click();
   await page.waitForTimeout(100);
-  await page.goto(url);
+  await utilsPubli.goto(page, url);
   await page.waitForTimeout(1000);
   await page.locator('[data-wwid="favs-button"]').click();
   await page.waitForTimeout(500);
@@ -451,7 +452,7 @@ test('Should show appropriate empty messages for active and inactive tabs.', asy
     });
     window.localStorage.setItem('ww2:phone:076666655', data);
   });
-  await page.reload();
+  await utilsPubli.throttleReload(page);
 
   await page.locator('[data-wwid="favs-button"]').click();
   await expect(page.locator('[data-wwid="favorites-modal"]')).toContainText('Nu ai anunțuri active favorite. Apasă pe butonul cu steluța pe anunț ca să le adaugi aici.');
@@ -464,7 +465,65 @@ test('Should re-open on reload', async ({ page, context }) => {
   await page.locator('[data-wwid="favs-button"]').click();
   await expect(page.locator('[data-wwid="favorites-modal"]')).toBeVisible();
 
-  await page.reload();
+  await utilsPubli.throttleReload(page);
   await page.waitForTimeout(200);
   await expect(page.locator('[data-wwid="favorites-modal"]')).toBeVisible();
 })
+
+test('Should show load error in favorites modal for non-404 failures.', async ({ page, context }) => {
+  await utilsPubli.open(context, page);
+
+  const candidates = await page.$$eval('[data-articleid]', elements =>
+    elements
+      .filter(element => !element.querySelector('[data-wwid="duplicates-container"]'))
+      .map(element => ({
+        id: element.getAttribute('data-articleid') || '',
+        phone: element.querySelector('[data-wwid="phone-number"]')?.textContent?.trim() || '',
+      }))
+      .filter(ad => ad.id && ad.phone)
+  );
+  const uniqueAds = candidates.filter((ad, index, ads) =>
+    ads.findIndex(other => other.phone === ad.phone) === index
+  );
+  const [firstAd, secondAd] = uniqueAds;
+
+  if (!firstAd || !secondAd) {
+    throw new Error('Could not find two ads with unique phones in favorites test.');
+  }
+
+  const ad = page.locator(`[data-articleid="${firstAd.id}"]`);
+  const second = page.locator(`[data-articleid="${secondAd.id}"]`);
+  const adId = firstAd.id;
+  const adUrl = await ad.locator('.article-title a').evaluate((el: HTMLAnchorElement) => el.href);
+
+  await ad.locator('[data-wwid="fav-toggle"]').click();
+  await second.locator('[data-wwid="fav-toggle"]').click();
+
+  await utilsPubli.throttleReload(page);
+
+  const phoneAdUrl = adUrl.replace(/\/anunt\/[^/]+\/([^/]+)\.html$/, '/anunt/titlu-sters/$1.html');
+  await cdpRoute.respondWithStatus(page, phoneAdUrl, 500, {
+    body: 'Internal Server Error',
+    contentType: 'text/plain',
+  });
+
+  await page.locator('[data-wwid="favs-button"]').click();
+
+  const modal = page.locator('[data-wwid="favorites-modal"]');
+  await expect(modal).toBeVisible();
+  await expect(modal.locator('[data-articleid]')).toHaveCount(1);
+
+  const summary = modal.locator('[data-wwid="load-errors-toggle"]');
+  await expect(summary).toBeVisible();
+  await expect(summary).toContainText('1 anunț a eșuat la încărcare. Vezi eroare.');
+
+  const errorDisplay = modal.locator('[data-wwid="load-error"]');
+  await expect(errorDisplay).toBeHidden();
+  await summary.click();
+  await expect(errorDisplay).toBeVisible();
+  await expect(errorDisplay).toContainText(`Eroare la încărcarea anunțului ${adId}`);
+
+  await expect(modal.locator('[data-wwid="no-ads"]')).toHaveCount(0);
+  await expect(modal.locator('[data-wwid="toggle-active"]')).toContainText('(1)');
+  await expect(modal.locator('[data-wwid="toggle-inactive"]')).toContainText('(0)');
+});
