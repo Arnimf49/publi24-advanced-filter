@@ -85,22 +85,26 @@ test('Should skip to next visible or new ads over pages.', async ({ page, contex
   await blockAnalysisFetches(page);
 
   const hideAds = async (count?: number): Promise<Locator> => {
-    let hidden = 0;
-    let ad;
-    const elCount = await page.locator('[data-articleid]').count();
+    const ads = page.locator('[data-articleid]');
+    const total = await ads.count();
+    const hideCount = count ?? total;
+    const ids = await ads.evaluateAll((elements, limit) => (
+      elements
+        .slice(0, limit)
+        .map(element => element.getAttribute('data-articleid'))
+        .filter((id): id is string => !!id)
+    ), hideCount);
 
-    for (let i = 0; i < elCount; i++) {
-      ad = page.locator('[data-articleid]').nth(i);
-      if (count && count === hidden) {
-        break;
+    await page.evaluate((articleIds) => {
+      for (const id of articleIds) {
+        const key = `ww2:${id.toUpperCase()}`;
+        const item = JSON.parse(localStorage.getItem(key) || '{}');
+        item.visibility = 0;
+        localStorage.setItem(key, JSON.stringify(item));
       }
-      if (await ad.locator('[data-wwhidden="false"]').isVisible()) {
-        await ad.locator('[data-wwid="toggle-hidden"]').click();
-      }
-      ++hidden;
-    }
+    }, ids);
 
-    return ad;
+    return ads.nth(hideCount);
   };
 
   await hideAds();
