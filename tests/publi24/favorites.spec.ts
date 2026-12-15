@@ -527,3 +527,36 @@ test('Should show load error in favorites modal for non-404 failures.', async ({
   await expect(modal.locator('[data-wwid="toggle-active"]')).toContainText('(1)');
   await expect(modal.locator('[data-wwid="toggle-inactive"]')).toContainText('(0)');
 });
+
+test('Should show clear favorites action after 6 seconds while loading and cancel requests.', async ({ page, context }, testInfo) => {
+  await utilsPubli.open(context, page);
+
+  const ad = await utilsPubli.findFirstAdWithPhone(page);
+  const adUrl = await (await ad.$('.article-title a'))!.evaluate((el: HTMLAnchorElement) => el.href);
+  await (await ad.$('[data-wwid="fav-toggle"]'))!.click();
+  await expect(page.locator('[data-wwid="favs-button"]')).toHaveText('Favorite 1');
+
+  const phoneAdUrl = adUrl.replace(/\/anunt\/[^/]+\/([^/]+)\.html$/, '/anunt/titlu-sters/$1.html');
+  await cdpRoute.respondWithStatus(page, phoneAdUrl, 200, {
+    delay: 10 * 60 * 1000,
+    body: '<html></html>',
+    contentType: 'text/html',
+  });
+  await utilsPubli.throttleReload(page);
+
+  await expect(page.locator('[data-wwid="favs-button"]')).toHaveText('Favorite 1');
+  await page.locator('[data-wwid="favs-button"]').click({force: true});
+  const loader = page.locator('[data-wwid="loader"][role="status"]');
+  await expect(loader).toBeVisible();
+
+  const clearButton = page.locator('[data-wwid="clear-favorites-loading"]');
+  await page.waitForTimeout(5000);
+  await expect(clearButton).toHaveCount(0);
+  await expect(clearButton).toBeVisible({timeout: 3000});
+  await expect(clearButton).toHaveText('Șterge favoritele');
+
+  await clearButton.click();
+  await expect(loader).toHaveCount(0);
+  await expect(page.locator('[data-wwid="favs-button"]')).toHaveText('Favorite 0');
+  expect(await page.evaluate(() => window.localStorage.getItem('ww:favs'))).toBeNull();
+});

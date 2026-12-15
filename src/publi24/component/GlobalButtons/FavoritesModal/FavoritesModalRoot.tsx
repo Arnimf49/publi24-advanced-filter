@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import GlobalLoader from '../../Common/GlobalLoader/GlobalLoader';
 import FavoritesModal from './FavoritesModal';
+import styles from './FavoritesModal.module.scss';
 import { WWStorage } from '../../../core/storage';
 import {adData, FavoritesData} from "../../../core/adData";
 import type {AdData} from "../../../core/adData";
@@ -24,24 +25,65 @@ const registerAds = (context: HTMLElement, showDuplicates: boolean) => {
 const FavoritesModalRoot: React.FC<FavoritesModalRootProps> = ({ onClose }) => {
   const [favoritesData, setFavoritesData] = useState<FavoritesData | null>(null);
   const [loadingProgress, setLoadingProgress] = useState(0);
+  const [showClearAction, setShowClearAction] = useState(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const closingRef = useRef(false);
 
   const fetchData = useCallback(async (loading: boolean = true) => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     if (loading) {
       setFavoritesData(null);
       setLoadingProgress(0);
     }
-    const data = await adData.loadFavoritesData((completed, total) => {
-      setLoadingProgress(total > 0 ? completed / total : 1);
-    });
-    setFavoritesData(data);
+
+    try {
+      const data = await adData.loadFavoritesData((completed, total) => {
+        if (!controller.signal.aborted) {
+          setLoadingProgress(total > 0 ? completed / total : 1);
+        }
+      }, controller.signal);
+      if (!controller.signal.aborted) {
+        setFavoritesData(data);
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        console.error('Failed loading favorites data:', error);
+      }
+    } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
+    }
   }, []);
 
   useEffect(() => {
     fetchData();
-    const onFavsChange = () => fetchData(false);
+    const onFavsChange = () => {
+      if (!closingRef.current) {
+        fetchData(false);
+      }
+    };
     WWStorage.onFavsChanged(onFavsChange);
-    return () => WWStorage.removeOnFavsChanged(onFavsChange);
+    return () => {
+      abortControllerRef.current?.abort();
+      WWStorage.removeOnFavsChanged(onFavsChange);
+    };
   }, [fetchData]);
+
+  useEffect(() => {
+    if (favoritesData !== null) {
+      setShowClearAction(false);
+      return;
+    }
+
+    const timeout = setTimeout(() => {
+      setShowClearAction(true);
+    }, 6000);
+    return () => clearTimeout(timeout);
+  }, [favoritesData]);
 
   const cleanUpUrl = () => {
     modalState.revertOpen();
@@ -51,6 +93,8 @@ const FavoritesModalRoot: React.FC<FavoritesModalRootProps> = ({ onClose }) => {
   }, []);
 
   const handleClearFavorites = useCallback(() => {
+    closingRef.current = true;
+    abortControllerRef.current?.abort();
     WWStorage.clearFavorites();
     onClose();
   }, [onClose]);
@@ -79,6 +123,16 @@ const FavoritesModalRoot: React.FC<FavoritesModalRootProps> = ({ onClose }) => {
     return <GlobalLoader
       progress={loadingProgress}
       message={`La ${page.getDefaultThrottleAfter()}+ de favorite durează mai mult să încarce, din cauza limitarilor de la Publi24.`}
+      bottomAction={showClearAction ? (
+        <button
+          type="button"
+          className={styles.clearFavoritesActionButton}
+          onClick={handleClearFavorites}
+          data-wwid="clear-favorites-loading"
+        >
+          Șterge favoritele
+        </button>
+      ) : undefined}
     />;
   }
 

@@ -15,6 +15,44 @@ export interface LoadOptions {
   priority?: number;
   json?: false | { htmlInKey: string };
   headers?: Record<string, string>;
+  signal?: AbortSignal;
+}
+
+function createAbortError(): Error {
+  const error = new Error('Request aborted');
+  error.name = 'AbortError';
+  return error;
+}
+
+function isAbortError(error: unknown): boolean {
+  return error instanceof Error && error.name === 'AbortError';
+}
+
+function rejectOnAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) {
+    return promise;
+  }
+
+  if (signal.aborted) {
+    return Promise.reject(createAbortError());
+  }
+
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      reject(createAbortError());
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (error) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(error);
+      },
+    );
+  });
 }
 
 const DEFAULT_CONFIG: TypeConfig = {
@@ -43,6 +81,7 @@ interface QueueItem {
   priority: number;
   json?: { htmlInKey: string };
   headers?: Record<string, string>;
+  signal?: AbortSignal;
 }
 
 const HTTP_STATUS_TEXT: Record<number, string> = {
@@ -121,7 +160,7 @@ async function executeRequest(type: string, item: QueueItem) {
       ...item.headers,
     };
 
-    const pageResponse = await fetch(item.url, { headers });
+    const pageResponse = await fetch(item.url, { headers, signal: item.signal });
 
     if (!pageResponse.ok) {
       const statusText = pageResponse.statusText || HTTP_STATUS_TEXT[pageResponse.status] || 'Unknown';
@@ -150,6 +189,11 @@ async function executeRequest(type: string, item: QueueItem) {
     PAGE_TYPE[type].CACHE[item.url] = doc;
     item.resolve(doc);
   } catch (fetchError) {
+    if (isAbortError(fetchError)) {
+      item.reject(fetchError as Error);
+      return;
+    }
+
     const error = fetchError instanceof Error ? fetchError : new Error(`Network error fetching ${item.url}`);
     (error as BrowserError).code = 503;
     item.reject(error);
@@ -179,8 +223,13 @@ export const page = {
   async load(url: string, options?: LoadOptions): Promise<Document> {
     const priority = options?.priority ?? 100;
     const json = options?.json || undefined;
+    const signal = options?.signal;
     const domain = getDomainFromUrl(url);
     const { type, config } = getTypeAndConfig(domain, json);
+
+    if (signal?.aborted) {
+      throw createAbortError();
+    }
 
     if (!PAGE_TYPE[type]) {
       PAGE_TYPE[type] = {
@@ -207,11 +256,36 @@ export const page = {
       if (queueIndex !== -1 && PAGE_TYPE[type].queue[queueIndex].priority < priority) {
         PAGE_TYPE[type].queue[queueIndex].priority = priority;
       }
-      return existingRequest;
+      return rejectOnAbort(existingRequest, signal);
     }
 
     const promise = new Promise<Document>((resolve, reject) => {
-    const item: QueueItem = { url, resolve, reject, priority, ...(json && { json }), ...(options?.headers && { headers: options.headers }) };
+      const onAbort = () => {
+        const queueIndex = PAGE_TYPE[type].queue.indexOf(item);
+        if (queueIndex !== -1) {
+          PAGE_TYPE[type].queue.splice(queueIndex, 1);
+          item.reject(createAbortError());
+        }
+      };
+      const cleanup = () => {
+        signal?.removeEventListener('abort', onAbort);
+      };
+      const item: QueueItem = {
+        url,
+        resolve: (value) => {
+          cleanup();
+          resolve(value);
+        },
+        reject: (reason) => {
+          cleanup();
+          reject(reason);
+        },
+        priority,
+        ...(json && { json }),
+        ...(options?.headers && { headers: options.headers }),
+        signal,
+      };
+      signal?.addEventListener('abort', onAbort, { once: true });
       PAGE_TYPE[type].queue.push(item);
       runQueue(type, config);
     });

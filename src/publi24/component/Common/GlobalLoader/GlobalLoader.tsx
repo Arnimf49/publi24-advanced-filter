@@ -1,4 +1,4 @@
-import React, {useEffect} from 'react';
+import React, {ReactNode, useEffect} from 'react';
 import styles from './GlobalLoader.module.scss';
 import {createPortal} from "react-dom";
 import {ProgressLoader} from "../../../../common/components/ProgressLoader/ProgressLoader";
@@ -6,9 +6,10 @@ import {ProgressLoader} from "../../../../common/components/ProgressLoader/Progr
 type GlobalLoaderProps = {
   message?: string;
   progress: number;
+  bottomAction?: ReactNode;
 };
 
-const GlobalLoader: React.FC<GlobalLoaderProps> = ({ message, progress }) => {
+const GlobalLoader: React.FC<GlobalLoaderProps> = ({ message, progress, bottomAction }) => {
   useEffect(() => {
     document.body.style.overflow = 'hidden';
     return () => {
@@ -34,6 +35,11 @@ const GlobalLoader: React.FC<GlobalLoaderProps> = ({ message, progress }) => {
             </div>
           )}
         </div>
+        {bottomAction && (
+          <div className={styles.bottomAction}>
+            {bottomAction}
+          </div>
+        )}
       </div>, document.body)}
     </>
   );

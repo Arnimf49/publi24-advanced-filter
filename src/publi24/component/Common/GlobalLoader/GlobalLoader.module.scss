@@ -46,3 +46,16 @@
   color: white;
   animation: fadeIn 3s;
 }
+
+.bottomAction {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 10002;
+
+  :global(.onMobile) & {
+    left: 16px;
+    transform: none;
+  }
+}

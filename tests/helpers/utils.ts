@@ -148,7 +148,11 @@ const utils = {
     }).getFingerprint({
       devices: ['desktop'],
       operatingSystems: ['windows'],
-      browserListQuery: 'last 5 Chrome versions'
+      browserListQuery: 'last 5 Chrome versions',
+      screen: {
+        maxHeight: 1080,
+        maxWidth: 1820,
+      }
     });
 
     const proxyServers = getProxyServers();

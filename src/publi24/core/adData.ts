@@ -324,14 +324,14 @@ export const adData = {
     return thisSeenTime < newestTime;
   },
 
-  async loadInAdPage(itemOrUrl: Element | string | null, _url?: string, priority?: number): Promise<Document> {
+  async loadInAdPage(itemOrUrl: Element | string | null, _url?: string, priority?: number, signal?: AbortSignal): Promise<Document> {
     const url: string = _url || (itemOrUrl ? adData.getItemUrl(itemOrUrl) : '');
 
     if (!url) {
       throw new Error("loadInAdPage requires a valid URL");
     }
 
-    return page.load(url, {priority});
+    return page.load(url, {priority, signal});
   },
 
   async loadInAdsData(
@@ -339,6 +339,7 @@ export const adData = {
     clean?: (failedId: string) => void,
     priority?: number,
     onProgress?: (completed: number, total: number) => void,
+    signal?: AbortSignal,
   ): Promise<AdLoadResult> {
     let locationParts: string[] = [];
     let isBucharestSelection = false;
@@ -366,12 +367,20 @@ export const adData = {
     onProgress?.(0, total);
 
     const itemDataPromises = adUuids.map((adUuid) => (async (): Promise<AdData | null> => {
+      if (signal?.aborted) {
+        return null;
+      }
+
       const {id, url} = adUuid;
       let itemPage: Document;
 
       try {
-        itemPage = await adData.loadInAdPage(url, undefined, priority);
+        itemPage = await adData.loadInAdPage(url, undefined, priority, signal);
       } catch (e) {
+        if (signal?.aborted || (e instanceof Error && e.name === 'AbortError')) {
+          return null;
+        }
+
         const error = e as BrowserError;
         if ((error.code === 404 || error.code === 410)) {
           if (clean) {
@@ -524,8 +533,14 @@ export const adData = {
   },
 
 
-  async loadInFirstAvailableAd(uuids: AdUuid[], phone: string, requirePhone: boolean = false, errors: string[] = []): Promise<AdData | null> {
-    if (!uuids || uuids.length === 0) {
+  async loadInFirstAvailableAd(
+    uuids: AdUuid[],
+    phone: string,
+    requirePhone: boolean = false,
+    errors: string[] = [],
+    signal?: AbortSignal,
+  ): Promise<AdData | null> {
+    if (!uuids || uuids.length === 0 || signal?.aborted) {
       return null;
     }
 
@@ -535,23 +550,29 @@ export const adData = {
     // This is to prevent showing in case of favorites ads without phone number.
     // As in this case it cannot be removed from favorites.
     if (requirePhone && WWStorage.hasAdNoPhone(currentUuid.id)) {
-      return adData.loadInFirstAvailableAd(uuids, phone, requirePhone, errors);
+      return adData.loadInFirstAvailableAd(uuids, phone, requirePhone, errors, signal);
     }
 
     const itemDataArray = await adData.loadInAdsData(
       [currentUuid],
-      (failedUuid) => WWStorage.removePhoneAd(phone, failedUuid)
+      (failedUuid) => WWStorage.removePhoneAd(phone, failedUuid),
+      undefined,
+      undefined,
+      signal,
     );
     errors.push(...itemDataArray.errors);
 
     if (!itemDataArray.ads || itemDataArray.ads.length === 0) {
-      return adData.loadInFirstAvailableAd(uuids, phone, requirePhone, errors);
+      return adData.loadInFirstAvailableAd(uuids, phone, requirePhone, errors, signal);
     }
 
     return itemDataArray.ads[0];
   },
 
-  async loadFavoritesData(onProgress?: (completed: number, total: number) => void): Promise<FavoritesData> {
+  async loadFavoritesData(
+    onProgress?: (completed: number, total: number) => void,
+    signal?: AbortSignal,
+  ): Promise<FavoritesData> {
     const phones = WWStorage.getFavorites();
     const total = phones.length;
     let completed = 0;
@@ -568,8 +589,16 @@ export const adData = {
     for (let phone of phones) {
       promises.push((async () => {
         try {
+          if (signal?.aborted) {
+            return;
+          }
+
           const errors: string[] = [];
-          const item = await adData.loadInFirstAvailableAd(WWStorage.getPhoneAds(phone), phone, true, errors);
+          const item = await adData.loadInFirstAvailableAd(WWStorage.getPhoneAds(phone), phone, true, errors, signal);
+          if (signal?.aborted) {
+            return;
+          }
+
           if (errors.length > 0) {
             data.errors.push(...errors);
           }
