@@ -5,6 +5,6 @@ export const donationStats = {
   "developmentHours": 1000,
   "monthlyUsers": 700,
   "versions": 64,
-  "linesOfCode": 72791,
+  "linesOfCode": 72792,
   "tests": 873
 } as const;

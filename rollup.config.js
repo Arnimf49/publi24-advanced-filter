@@ -11,7 +11,9 @@ import {execFileSync} from 'node:child_process';
 
 // Keep the donation statistics in sync with the current checkout whenever a
 // bundle is produced (including watch mode startup).
-execFileSync(process.execPath, ['misc/calculate-stats.js'], {stdio: 'inherit'});
+if (!process.env.CI) {
+  execFileSync(process.execPath, ['misc/calculate-stats.js'], {stdio: 'inherit'});
+}
 
 const isProduction = process.env.NODE_ENV === 'production';
 const isPromoter = process.env.PROMOTER === 'true';
