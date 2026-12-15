@@ -8,6 +8,17 @@ export type VersionData = {
 
 export const versionHistory: VersionData[] = [
   {
+    version: '3.17',
+    releaseDate: '15 decembrie 2026',
+    changeNew: [
+      'Posibilitate de a dona pentru proiect. Vezi în meniu.',
+    ],
+    changeImprove: [
+      'Îmbunătățiri mici la afiș.',
+    ],
+    changeFix: []
+  },
+  {
     version: '3.16.2',
     releaseDate: '12 noiembrie 2026',
     changeNew: [],

@@ -8,6 +8,27 @@ export type VersionData = {
 
 export const versionHistory: VersionData[] = [
   {
+    version: '3.17',
+    releaseDate: '15 decembrie 2026',
+    changeNew: [
+      'Posibilitate de a dona pentru proiect. Vezi în meniu.',
+      'Buton de a șterge / reseta favoritele, când sunt prea multe în listă și încărcarea durează prea mult. Apare după ~8s.',
+    ],
+    changeImprove: [
+      'Concurență pe apelurile făcute la publi24 redusă cu 50%, pentru a prevenii erori de limitări sau detectare bot.',
+      'Pentru aceeași scop, lista de duplicate încarcă numai 10 de odata.',
+      'Interacțiunile se blochează pe partea de Google la căutare. Acesta se poate debloca cu un buton care apare.',
+      'Mesaj status automatizare pe partea de Google Lens, care se schimbă depinzănd de stagiul la care este.',
+      'Îmbunătățiri mici la afiș.',
+    ],
+    changeFix: [
+      'Datele se stricau, mai ales numarul de telefon asociat unui anunț, când anunțuri erau încarcate prin inspector.',
+      'Anumite anunțuri nu se puteau șterge din favorite, de la date stricate.',
+      'Linkurile publi24 de la rezultate poze nu se încărcau în anumite cazuri.',
+      'Titlul linkului nu se afișa în anumite cazuri la căutare după telefon.',
+    ]
+  },
+  {
     version: '3.16.2',
     releaseDate: '12 noiembrie 2026',
     changeNew: [],
