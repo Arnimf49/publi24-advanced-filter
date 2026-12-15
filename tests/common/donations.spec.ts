@@ -20,6 +20,7 @@ test('Donation main screen shows stats, total, leaderboard, search and load more
   mockDonationsBackend(page, {
     totalRon: '1234.56',
     leaderboard,
+    leaderboardDelayMs: 500,
     pauseBeforeLeaderboardResponse: process.env.DONATIONS_REVIEW === '1',
   });
 
@@ -182,12 +183,12 @@ test('Donation pending screen switches instructions and resumes after closing th
   await modal.locator('[data-wwid="donation-intent-continue"]').click();
 
   await expect(modal.locator('[data-wwid="donation-pending-screen"]')).toBeVisible();
-  await expect(modal.locator('[data-wwid="donation-revolut-instructions"]')).toBeVisible();
+  await expect(modal.locator('[data-wwid="donation-rampnetwork-instructions"]')).toBeVisible();
   await expect(modal.locator('[data-wwid="donation-qr-image"]')).toBeVisible();
   await donationsTestEnv.pauseForReview(page);
 
   await modal.locator('[data-wwid="donation-payment-tab"][data-value="crypto-device"]').click();
-  await expect(modal.locator('[data-wwid="donation-revolut-instructions"]')).not.toBeVisible();
+  await expect(modal.locator('[data-wwid="donation-rampnetwork-instructions"]')).not.toBeVisible();
   await expect(modal.locator('[data-wwid="donation-address"]')).toHaveValue('TestDepositAddress1111111111111111111111111');
 
   await modal.locator('[data-wwid="donation-payment-tab"][data-value="other"]').click();

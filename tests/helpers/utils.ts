@@ -19,6 +19,8 @@ export const NIMFOMANE_STORAGE_JSON = 'tests/data/nimfomane/localStorage.json';
 export const STORAGE_JSON = PUBLI24_STORAGE_JSON;
 export const COOKIES_JSON = PUBLI24_COOKIES_JSON;
 
+const PUBLI24_OMITTED_COOKIES = new Set(['SearchAiBrowserBucket']);
+
 function getProxyServers(): string[] {
   const proxyServers = process.env.PROXY_SERVERS;
   if (!proxyServers) return [];
@@ -96,6 +98,10 @@ function incrementProxyCounter(): void {
 }
 
 const utils = {
+  cleanPubli24Cookies<T extends {name: string}>(cookies: T[]): T[] {
+    return cookies.filter(cookie => !PUBLI24_OMITTED_COOKIES.has(cookie.name));
+  },
+
   async makeApiRequestContext(
     useProxy: boolean = false,
   ): Promise<{context: APIRequestContext; proxyIndex: number | null}> {

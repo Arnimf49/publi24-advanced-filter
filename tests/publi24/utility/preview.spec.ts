@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import {test} from "../../helpers/fixture";
-import {COOKIES_JSON, STORAGE_JSON} from "../../helpers/utils";
+import {STORAGE_JSON} from "../../helpers/utils";
 import {utilsPubli} from "../../helpers/utilsPubli";
 import {cdpRoute} from "../../helpers/cdpRoute";
 
@@ -26,9 +26,6 @@ test.skip('Favorites global loader preview.', async ({page, context}, testInfo) 
   testInfo.setTimeout(120000);
 
   const localStorageData = JSON.parse(fs.readFileSync(STORAGE_JSON, 'utf-8'));
-  if (fs.existsSync(COOKIES_JSON)) {
-    await context.addCookies(JSON.parse(fs.readFileSync(COOKIES_JSON).toString()));
-  }
 
   const favoritePhones = Object.keys(localStorageData)
     .filter((key) => {

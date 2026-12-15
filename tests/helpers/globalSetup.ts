@@ -56,7 +56,8 @@ async function setupPubli24Once() {
     const page = await context.newPage();
 
     if (fs.existsSync(COOKIES_JSON)) {
-      await context.addCookies(JSON.parse(fs.readFileSync(COOKIES_JSON).toString()));
+      const cookies = JSON.parse(fs.readFileSync(COOKIES_JSON).toString());
+      await context.addCookies(utils.cleanPubli24Cookies(cookies));
     }
 
     await utilsPubli.open(context, page, {loadStorage: false});
@@ -84,7 +85,8 @@ async function setupPubli24Once() {
     fs.mkdirSync(path.dirname(PUBLI24_STORAGE_JSON), { recursive: true });
     fs.writeFileSync(PUBLI24_STORAGE_JSON, JSON.stringify(localStorageData, null, 2));
     fs.mkdirSync(path.dirname(PUBLI24_COOKIES_JSON), { recursive: true });
-    fs.writeFileSync(PUBLI24_COOKIES_JSON, JSON.stringify(await context.cookies(), null, 2));
+    const cookies = utils.cleanPubli24Cookies(await context.cookies());
+    fs.writeFileSync(PUBLI24_COOKIES_JSON, JSON.stringify(cookies, null, 2));
 
     console.log('[global-setup:publi24] Setup complete');
   } finally {

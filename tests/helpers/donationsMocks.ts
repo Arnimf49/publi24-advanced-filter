@@ -14,6 +14,7 @@ export interface MockDonationsOptions {
   leaderboard?: LeaderboardEntry[];
   donorNames?: Record<string, {name: string; is_donor: boolean}>;
   pauseBeforeLeaderboardResponse?: boolean;
+  leaderboardDelayMs?: number;
   createError?: {status: number; code: string; message?: string};
   createDelayMs?: number;
   cancelError?: {status: number; code: string; message?: string};
@@ -97,6 +98,10 @@ async function handleLeaderboard(route: Route, controller: MockDonationsControll
 
   if (isInitialPage && controller.options.pauseBeforeLeaderboardResponse) {
     await page.pause();
+  }
+
+  if (controller.options.leaderboardDelayMs) {
+    await delay(controller.options.leaderboardDelayMs);
   }
 
   if (params.get('total_ron')?.startsWith('gt.')) {
@@ -317,6 +322,11 @@ export async function readDonationStorage(page: Page): Promise<{
 }
 
 export async function openDonationModal(page: Page): Promise<void> {
+  const filtersClose = page.locator('.search-filters-modal .js-search-filters-modal-close-button');
+  if (await filtersClose.isVisible()) {
+    await filtersClose.click();
+  }
+
   await page.locator('[data-wwid="menu-button"]').click();
   await page.locator('[data-wwid="donation-button"]').click();
 }

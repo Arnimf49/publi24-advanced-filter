@@ -1,7 +1,7 @@
 import {BrowserContext} from "@playwright/test";
 import fs from "node:fs";
 import {expect} from "./fixture";
-import {COOKIES_JSON, STORAGE_JSON} from "./utils";
+import {COOKIES_JSON, STORAGE_JSON, utils as testUtils} from "./utils";
 import {ElementHandle, Page} from "playwright-core";
 import {cdpRoute} from "./cdpRoute";
 
@@ -91,7 +91,8 @@ export const utilsPubli = {
       ? JSON.parse(fs.readFileSync(STORAGE_JSON, 'utf-8'))
       : null;
     if (fs.existsSync(COOKIES_JSON)) {
-      await context.addCookies(JSON.parse(fs.readFileSync(COOKIES_JSON).toString()));
+      const cookies = JSON.parse(fs.readFileSync(COOKIES_JSON).toString());
+      await context.addCookies(testUtils.cleanPubli24Cookies(cookies));
     }
     await context.addInitScript(({config, localStorageData}: any) => {
       if (window.localStorage.getItem('_pw_init') === 'true') {

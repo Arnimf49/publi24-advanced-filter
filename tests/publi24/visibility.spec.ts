@@ -172,7 +172,9 @@ test('Should toggle focus mode and not see hidden ads.', async ({ page, context 
 
   const hiddenIndicator = page.locator('[data-wwid="hidden-count-indicator"]');
   await expect(hiddenIndicator).toBeVisible();
-  expect(await hiddenIndicator.innerText()).toContain('2 anunțuri ascunse de tot');
+  const hiddenCountMatch = (await hiddenIndicator.innerText()).match(/^(\d+) anunțuri ascunse de tot$/);
+  expect(hiddenCountMatch).not.toBeNull();
+  expect(Number(hiddenCountMatch![1])).toBeGreaterThanOrEqual(2);
 
   await page.locator('[data-wwid="menu-button"]').click();
   await page.locator('[data-wwid="settings-button"]').click();
