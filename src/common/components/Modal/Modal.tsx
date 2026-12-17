@@ -27,6 +27,7 @@ const Modal: React.FC<ModalProps> =
 }) => {
   const anchorRef = useRef<HTMLSpanElement>(null);
   const backdropPointerDown = useRef(false);
+  const backdropPointerUp = useRef(false);
 
   useEffect(() => {
     const currentModalIndex = ++MODALS_OPEN;
@@ -124,12 +125,19 @@ const Modal: React.FC<ModalProps> =
 
   const handleBackdropPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     backdropPointerDown.current = event.target === event.currentTarget;
+    backdropPointerUp.current = false;
   };
 
   const handleBackdropPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
-    const shouldClose = backdropPointerDown.current && event.target === event.currentTarget;
+    backdropPointerUp.current = event.target === event.currentTarget;
+  };
+
+  const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const shouldClose = backdropPointerDown.current && backdropPointerUp.current && event.target === event.currentTarget;
 
     backdropPointerDown.current = false;
+    backdropPointerUp.current = false;
+    event.stopPropagation();
 
     if (shouldClose) {
       close();
@@ -141,8 +149,10 @@ const Modal: React.FC<ModalProps> =
       className={`${styles.modalContainer} ${scroll ? styles.scroll : ''} ${inline ? styles.inline : ''} ${mobileContentOverlay ? styles.mobileContentOverlay : ''}`}
       onPointerDown={handleBackdropPointerDown}
       onPointerUp={handleBackdropPointerUp}
+      onClick={handleBackdropClick}
       onPointerCancel={() => {
         backdropPointerDown.current = false;
+        backdropPointerUp.current = false;
       }}
       data-wwid={dataWwid}
       data-inline={inline ? 'true' : undefined}
