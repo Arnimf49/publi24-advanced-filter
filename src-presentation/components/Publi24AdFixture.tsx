@@ -1,5 +1,5 @@
 import React from 'react';
-import imageUrl from '../../misc/woman_in_dress.png';
+import {presentationAsset} from '../presentationAsset';
 
 type Publi24AdFixtureProps = {
   children: React.ReactNode;
@@ -40,7 +40,7 @@ const Publi24AdFixture: React.FC<Publi24AdFixtureProps> = ({
             <div className="art-img">
               <a href="#demo-ad" aria-label="Deschide anunțul demonstrativ">
                 <img
-                  src={imageUrl}
+                  src={presentationAsset.getUrl('woman-in-dress.png')}
                   alt="Portret demonstrativ"
                   width="200"
                   height="200"
