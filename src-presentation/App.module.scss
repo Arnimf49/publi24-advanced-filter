@@ -19,7 +19,7 @@
   align-items: center;
   gap: 10px;
   color: #111111;
-  font-size: clamp(1.05rem, 1vw, 1.35rem);
+  font-size: clamp(1.28rem, 1.22vw, 1.62rem);
   letter-spacing: -0.02em;
   text-decoration: none;
 }
@@ -99,6 +99,7 @@
 .featureCopy h2,
 .installSection h2,
 .variantPrompt p {
+  font-family: "Lexend", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   letter-spacing: -0.065em;
 }
 
@@ -153,7 +154,7 @@
 .heroTitle {
   width: 100%;
   margin-bottom: 26px;
-  font-size: clamp(3.4rem, 5.5vw, 7rem);
+  font-size: clamp(2.9rem, 4.6vw, 5.7rem);
   line-height: 0.91;
   font-weight: 780;
 }
@@ -184,7 +185,7 @@
 .installSection h2,
 .variantPrompt p {
   margin-bottom: 27px;
-  font-size: clamp(2.35rem, 4.7vw, 5.4rem);
+  font-size: clamp(2rem, 3.8vw, 4.4rem);
   line-height: 0.95;
   font-weight: 760;
 }
