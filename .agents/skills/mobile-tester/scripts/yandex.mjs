@@ -58,6 +58,40 @@ async function openExtensionsPage(context) {
   }
 }
 
+async function getExtensionState(page, id) {
+  return page.evaluate(async (id) => {
+    const developerPrivate = globalThis.chrome?.developerPrivate;
+
+    if (!developerPrivate) {
+      return null;
+    }
+
+    const info = await developerPrivate.getExtensionInfo(id);
+    return info.state;
+  }, id);
+}
+
+async function enableExtension(page, id) {
+  const toggle = page.locator(`extensions-item#${id}`).locator('#enableToggle');
+  const toggleCount = await toggle.count();
+
+  if (!toggleCount) {
+    throw new Error(`Could not find the enable toggle for extension ${id}`);
+  }
+
+  await toggle.click();
+
+  const deadline = Date.now() + 5_000;
+  while (Date.now() < deadline) {
+    if (await getExtensionState(page, id) === 'ENABLED') {
+      return;
+    }
+    await page.waitForTimeout(100);
+  }
+
+  throw new Error(`Extension ${id} did not become ENABLED after toggling it`);
+}
+
 async function main() {
   const [command, ...args] = process.argv.slice(2);
 
@@ -95,7 +129,7 @@ async function main() {
       const page = await openExtensionsPage(context);
 
       try {
-        const result = await page.evaluate(async (needle) => {
+        const found = await page.evaluate(async (needle) => {
           const developerPrivate = globalThis.chrome?.developerPrivate;
 
           if (!developerPrivate) {
@@ -118,11 +152,34 @@ async function main() {
             };
           }
 
-          await developerPrivate.reload(extension.id, {
+          return {
+            ok: true,
+            id: extension.id,
+            name: extension.name,
+            state: extension.state,
+          };
+        }, needle);
+
+        if (!found.ok) {
+          console.log(JSON.stringify(found, null, 2));
+          process.exitCode = 1;
+          return;
+        }
+
+        // developerPrivate.reload() never resolves for a disabled unpacked
+        // extension in Yandex, so enable it via the extensions page first.
+        if (found.state === 'DISABLED') {
+          await enableExtension(page, found.id);
+        }
+
+        const result = await page.evaluate(async (id) => {
+          const developerPrivate = globalThis.chrome.developerPrivate;
+
+          await developerPrivate.reload(id, {
             failQuietly: false,
             populateErrorForUnpacked: true,
           });
-          const info = await developerPrivate.getExtensionInfo(extension.id);
+          const info = await developerPrivate.getExtensionInfo(id);
 
           return {
             ok: true,
@@ -132,7 +189,7 @@ async function main() {
             state: info.state,
             path: info.path,
           };
-        }, needle);
+        }, found.id);
 
         console.log(JSON.stringify(result, null, 2));
 

@@ -133,7 +133,7 @@ test('Should paginate duplicate ads correctly.', async ({ page, context }) => {
   await expect(modal.locator('[data-wwid="results-count"]')).toBeVisible();
 
   await Promise.all([
-    expect(loadMoreButton).toHaveText('Se încarcă...'),
+    expect(loadMoreButton).toHaveText('Se încarcă'),
     expect(loadMoreButton).toBeDisabled(),
     loadMoreButton.click(),
   ]);

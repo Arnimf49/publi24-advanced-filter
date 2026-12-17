@@ -4,6 +4,7 @@ import modalStyles from '../../../../../common/components/Modal/ContentModal.mod
 import styles from './AdsModal.module.scss';
 import type {AdData} from "../../../../core/adData";
 import MissingPermissionsMessage from "../MissingPermissions/MissingPermissionsMessage";
+import {InlineLoader} from "../../../../../common/components/InlineLoader/InlineLoader";
 import type {LoadErrorGroup} from "../../LoadErrors/LoadErrors";
 
 type AdsModalProps = {
@@ -147,7 +148,10 @@ const AdsModal: React.FC<AdsModalProps> = ({
               disabled={isLoadingMore}
               data-wwid="load-more"
             >
-              {isLoadingMore ? 'Se încarcă...' : `încarcă mai multe (+${nextChunk})`}
+              {isLoadingMore && (
+                <InlineLoader size={14} color="currentColor" trackColor="rgba(128, 128, 128, 0.35)" style={{marginRight: 0}}/>
+              )}
+              {isLoadingMore ? 'Se încarcă' : `încarcă mai multe (+${nextChunk})`}
             </button>
           </div>
         )}

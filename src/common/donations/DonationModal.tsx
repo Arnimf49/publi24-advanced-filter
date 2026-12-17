@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useEffect, useLayoutEffect, useMemo, useState} from 'react';
 import GeneralModal from '../components/Modal/GeneralModal';
 import {DonationIcon} from '../components/Icons/DonationIcon';
 import {InlineLoader} from '../components/InlineLoader/InlineLoader';
@@ -13,6 +13,7 @@ import {donationsClient, type DonationChain, type DonationIntent, type DonationP
 import {donationStorage, type SavedDonationIntent} from './donationStorage';
 import {donorName} from './donorName';
 import {donationFormat} from './donationFormat';
+import {utils} from '../utils';
 
 type DonationModalProps = {
   onClose: () => void;
@@ -64,6 +65,13 @@ const DonationModal: React.FC<DonationModalProps> = ({onClose}) => {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+
+  useLayoutEffect(() => {
+    const modal = document.querySelector<HTMLElement>('[data-wwid="donation-modal"]');
+    if (modal) {
+      utils.scrollTo(modal, 0);
+    }
+  }, [screen]);
 
   useEffect(() => {
     if (screen !== 'main') {
