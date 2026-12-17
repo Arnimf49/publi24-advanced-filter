@@ -1,4 +1,4 @@
-import React, {ReactNode, useEffect, useRef} from 'react';
+import React, {ReactNode, useEffect, useLayoutEffect, useRef} from 'react';
 import styles from './Modal.module.scss';
 import * as ReactDOM from "react-dom";
 import {utils} from '../../utils';
@@ -9,6 +9,7 @@ type ModalProps = {
   scroll?: boolean;
   inline?: boolean;
   mobileContentOverlay?: boolean;
+  mobileResetScroll?: boolean;
   dataWwid?: string;
   onCleanup?: () => void;
 };
@@ -22,17 +23,45 @@ const Modal: React.FC<ModalProps> =
   scroll = true,
   inline = false,
   mobileContentOverlay = false,
+  mobileResetScroll = false,
   dataWwid,
   onCleanup,
 }) => {
   const anchorRef = useRef<HTMLSpanElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
   const backdropPointerDown = useRef(false);
   const backdropPointerUp = useRef(false);
 
+  useLayoutEffect(() => {
+    const modalElement = modalRef.current;
+
+    return () => {
+      if (!modalElement || modalElement.scrollTop <= 0) {
+        return;
+      }
+
+      modalElement.scrollTo({left: 0, top: 0, behavior: 'instant'});
+
+      if (inline || !document.body.classList.contains('onMobile')) {
+        return;
+      }
+
+      const scrollY = window.scrollY;
+      if (scrollY <= 0) {
+        return;
+      }
+
+      window.scrollTo({left: 0, top: 0, behavior: 'instant'});
+      window.setTimeout(() => {
+        window.scrollTo({left: 0, top: scrollY, behavior: 'instant'});
+      }, 10);
+    };
+  }, []);
+
   useEffect(() => {
     const currentModalIndex = ++MODALS_OPEN;
-    const shouldResetScroll = !inline && mobileContentOverlay && document.body.classList.contains('onMobile');
-    const parent = utils.getScrollParent(anchorRef.current, false);
+    const shouldResetScroll = !inline && mobileResetScroll && document.body.classList.contains('onMobile');
+    const parent = utils.getScrollParent(anchorRef.current);
     const initialScrollY = shouldResetScroll ? utils.getScrollTop(parent) : 0;
     let viewportResetTimeout: number | undefined;
     let viewportRestoreTimeout: number | undefined;
@@ -146,6 +175,7 @@ const Modal: React.FC<ModalProps> =
 
   const modal = (
     <div
+      ref={modalRef}
       className={`${styles.modalContainer} ${scroll ? styles.scroll : ''} ${inline ? styles.inline : ''} ${mobileContentOverlay ? styles.mobileContentOverlay : ''}`}
       onPointerDown={handleBackdropPointerDown}
       onPointerUp={handleBackdropPointerUp}

@@ -199,6 +199,7 @@ const ImageSlider: React.FC<ImageSliderProps> = ({
     <Modal
       close={close}
       scroll={false}
+      mobileResetScroll
       dataWwid="images-slider"
     >
       <div
