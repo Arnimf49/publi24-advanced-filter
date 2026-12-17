@@ -7,7 +7,10 @@ let utils: typeof import('../../src/common/utils').utils;
 
 test.beforeAll(async () => {
   (globalThis as any).chrome = {};
-  (globalThis as any).navigator = {platform: '', userAgent: ''};
+  Object.defineProperty(globalThis, 'navigator', {
+    value: {platform: '', userAgent: ''},
+    configurable: true,
+  });
   ({AUTO_HIDE_CRITERIA} = await import('../../src/publi24/core/hideReasons'));
   ({textParser} = await import('../../src/publi24/core/textParser'));
   ({utils} = await import('../../src/common/utils'));

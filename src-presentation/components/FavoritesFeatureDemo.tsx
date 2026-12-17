@@ -42,6 +42,7 @@ const FAVORITE_AD: AdData = {
   timestamp: Date.now(),
   isDateOld: false,
   isLocationDifferent: false,
+  isDifferentSector: false,
 };
 
 const FavoritesFeatureDemo: React.FC = () => {

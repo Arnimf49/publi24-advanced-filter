@@ -43,6 +43,7 @@ const DUPLICATE_ADS: AdData[] = DUPLICATE_IDS.map((id, index) => ({
   timestamp: Date.now() - index * 24 * 60 * 60 * 1000,
   isDateOld: index > 0,
   isLocationDifferent: index > 0,
+  isDifferentSector: false,
 }));
 
 const DuplicateFeatureDemo: React.FC = () => {
